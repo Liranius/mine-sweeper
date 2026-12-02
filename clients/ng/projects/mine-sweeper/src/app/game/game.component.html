@@ -1,7 +1,8 @@
-<div class="d-flex flex-column justify-content-center align-items-center vh-100 overflow-hidden">
-  @if (position === 'home') {
-    <mswp-home (gameStart)="startGameWith($event)"></mswp-home>
+<main class="window">
+  <h1>Minesweeper</h1>
+  @if (selection; as game) {
+    <mswp-game-main [config]="game" (chooseDifficulty)="selection = undefined"></mswp-game-main>
   } @else {
-    <mswp-game-main [config]="gameConfig"></mswp-game-main>
+    <mswp-home (gameStart)="selection = $event"></mswp-home>
   }
-</div>
+</main>

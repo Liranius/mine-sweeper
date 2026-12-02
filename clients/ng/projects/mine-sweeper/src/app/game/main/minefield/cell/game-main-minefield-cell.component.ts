@@ -3,13 +3,9 @@ import {
   Component,
   EventEmitter,
   Input,
-  OnChanges,
+  OnDestroy,
   Output,
-  SimpleChanges,
 } from '@angular/core';
-import { timer, NEVER } from 'rxjs';
-import { take } from 'rxjs/operators';
-
 import {
   CellAction,
   CellOperation,
@@ -25,161 +21,144 @@ import { Point2d } from '../../../../../../../../shared/models/point-2d';
   styleUrls: ['./game-main-minefield-cell.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GameMainMinefieldCellComponent implements OnChanges {
-  content = '';
-  @Input() data?: CellResultData;
-  @Output() reveal = new EventEmitter<CellAction>();
-  @Input() x?: number;
-  @Input() y?: number;
+export class GameMainMinefieldCellComponent implements OnDestroy {
+  @Input() data: CellResultData = { state: CellState.Unrevealed };
+  @Input() x = 0;
+  @Input() y = 0;
+  @Input() pressed = false;
+  @Input() locked = false;
+  @Output() readonly reveal = new EventEmitter<CellAction>();
+  @Output() readonly preview = new EventEmitter<Point2d | undefined>();
+  readonly cellState = CellState;
+  private chording = false;
+  private suppressClick = false;
+  private rightPressed = false;
+  private holdTimer?: number;
+  private lastTap = -Infinity;
 
-  private position?: Point2d;
-  private readonly touchDoublePressThreshold = 300;
-  private readonly touchLongPressThreshold = 500;
-  private touchLongPressTimer = NEVER.subscribe();
-  private touchDoublePressTimer = NEVER.subscribe();
+  get number(): number {
+    return this.data.state === CellState.Revealed ? this.data.result : 0;
+  }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.x || changes.y) {
-      if (typeof this.x === 'number' && typeof this.y === 'number') {
-        this.position = { x: this.x, y: this.y };
-      }
-    }
+  get content(): string {
+    if (this.data.ending === 'wrong-flag') return '✕';
+    if (this.data.ending) return '💣';
+    if (this.data.state === CellState.Flagged) return '🚩';
+    if (this.data.state === CellState.Marked) return '?';
+    return this.number > 0 ? String(this.number) : '';
+  }
 
-    if (changes.data?.currentValue) {
-      const data = changes.data.currentValue as CellResultData;
+  get description(): string {
+    if (this.data.ending === 'wrong-flag') return 'Wrong flag';
+    if (this.data.ending === 'detonated') return 'Detonated mine';
+    if (this.data.ending === 'mine') return 'Mine';
+    if (this.data.state === CellState.Revealed) return this.number ? String(this.number) : 'Empty';
+    return CellState[this.data.state];
+  }
 
-      switch (data.state) {
-        case CellState.Revealed:
-          if (data.result === -1) {
-            this.content = '💣';
-          } else if (data.result === 0) {
-            this.content = '';
-          } else if (data.result > 0) {
-            this.content = data.result.toString();
-          }
-          break;
-        case CellState.Flagged:
-          this.content = '🚩';
-          break;
-        case CellState.Marked:
-          this.content = '?';
-          break;
-        case CellState.Unrevealed:
-          this.content = '';
-      }
+  mouseDown(event: MouseEvent): void {
+    this.suppressClick = false;
+    this.rightPressed = event.button === 2;
+    if (event.buttons === 3 || event.button === 1) {
+      event.preventDefault();
+      this.chording = true;
+      this.suppressClick = true;
+      this.preview.emit({ x: this.x, y: this.y });
     }
   }
 
-  cancelTouchstartWhenMoveAway(event: TouchEvent): void {
-    const rect = (event.target as HTMLElement).getBoundingClientRect();
-    const { clientX, clientY } = event.targetTouches[0];
+  mouseUp(event: MouseEvent): void {
+    if (this.chording) {
+      this.cancelMouse();
+      this.chord();
+    } else if (this.rightPressed && event.button === 2 && !this.suppressClick) {
+      this.cycleMark();
+    }
+    this.rightPressed = false;
+  }
 
+  cancelMouse(): void {
+    this.rightPressed = false;
+    if (this.chording) {
+      this.chording = false;
+      this.preview.emit(undefined);
+    }
+  }
+
+  click(event: MouseEvent): void {
+    if (!this.suppressClick || event.detail === 0) this.open();
+  }
+
+  chord(): void {
+    if (this.number > 0) this.emit(CellOperation.RevealNeighbors);
+  }
+
+  touchStart(): void {
+    this.cancelTouch();
+    this.holdTimer = window.setTimeout(() => {
+      this.holdTimer = undefined;
+      this.lastTap = -Infinity;
+      this.cycleMark();
+    }, 500);
+  }
+
+  touchMove(event: TouchEvent): void {
+    const touch = event.touches[0];
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     if (
-      (clientX - rect.right > 0 ||
-        rect.left - clientX > 0 ||
-        clientY - rect.bottom > 0 ||
-        rect.top - clientY > 0) &&
-      !this.touchLongPressTimer.closed
-    ) {
-      this.touchLongPressTimer.unsubscribe();
-    }
+      !touch ||
+      touch.clientX < rect.left ||
+      touch.clientX >= rect.right ||
+      touch.clientY < rect.top ||
+      touch.clientY >= rect.bottom
+    )
+      this.cancelTouch();
   }
 
-  handleClick(event?: MouseEvent): void {
-    event?.preventDefault();
-
-    this.operateCell(event?.button || 0);
-  }
-
-  handleContextMenu(event?: MouseEvent): void {
-    event?.preventDefault();
-
-    this.operateCell(2);
-  }
-
-  handleDblClick(event?: MouseEvent): void {
-    event?.preventDefault();
-
-    this.operateCell(1);
-  }
-
-  simulateClickOrDblClick(event: TouchEvent): void {
+  touchEnd(event: TouchEvent): void {
     event.preventDefault();
-
-    if (!this.touchDoublePressTimer.closed) {
-      if (!this.touchLongPressTimer.closed) {
-        this.touchLongPressTimer.unsubscribe();
-        this.touchDoublePressTimer = timer(this.touchDoublePressThreshold)
-          .pipe(take(1))
-          .subscribe(() => this.handleClick());
-      }
+    if (this.holdTimer === undefined) return;
+    this.cancelTouch();
+    const now = performance.now();
+    if (now - this.lastTap <= 300) {
+      this.chord();
+      this.lastTap = -Infinity;
     } else {
-      this.touchDoublePressTimer.unsubscribe();
-      this.handleDblClick();
-      this.touchDoublePressTimer = NEVER.subscribe();
+      this.open();
+      this.lastTap = now;
     }
   }
 
-  simulateRightClick(event: TouchEvent): void {
-    event.preventDefault();
-
-    this.touchLongPressTimer = timer(this.touchLongPressThreshold)
-      .pipe(take(1))
-      .subscribe(() => {
-        if (!this.touchLongPressTimer.closed) {
-          this.touchLongPressTimer.unsubscribe();
-          this.handleContextMenu();
-        }
-      });
+  cancelTouch(): void {
+    window.clearTimeout(this.holdTimer);
+    this.holdTimer = undefined;
   }
 
-  private operateCell(button: MouseEvent['button']): void {
-    if (!this.data) {
-      throw new Error(`[GameMainMinefieldCell Component] Cell data is not correctly set.`);
-    }
+  ngOnDestroy(): void {
+    this.cancelTouch();
+  }
 
-    switch (button) {
-      case 0: {
-        if (this.data.state === CellState.Marked || this.data.state === CellState.Unrevealed) {
-          this.operateCellImpl(CellOperation.Reveal);
-        }
+  private open(): void {
+    if (this.data.state === CellState.Unrevealed || this.data.state === CellState.Marked) {
+      this.emit(CellOperation.Reveal);
+    }
+  }
+
+  private cycleMark(): void {
+    switch (this.data.state) {
+      case CellState.Unrevealed:
+        this.emit(CellOperation.Flag);
         break;
-      }
-      case 1: {
-        if (
-          this.data.state === CellState.Revealed &&
-          this.data.result !== undefined &&
-          this.data.result > 0
-        ) {
-          this.operateCellImpl(CellOperation.RevealNeighbors);
-        }
+      case CellState.Flagged:
+        this.emit(CellOperation.Mark);
         break;
-      }
-      case 2: {
-        switch (this.data.state) {
-          case CellState.Unrevealed:
-            this.operateCellImpl(CellOperation.Flag);
-            break;
-          case CellState.Flagged:
-            this.operateCellImpl(CellOperation.Mark);
-            break;
-          case CellState.Marked:
-            this.operateCellImpl(CellOperation.Unreveal);
-        }
-      }
+      case CellState.Marked:
+        this.emit(CellOperation.Unreveal);
+        break;
     }
   }
 
-  private operateCellImpl(operation: CellOperation): void {
-    if (!this.position) {
-      throw new Error(
-        `[GameMainMinefieldCell Component] Cell position is not correctly set. x=${this.x}, y=${this.y}`,
-      );
-    }
-
-    this.reveal.emit({
-      position: this.position,
-      operation,
-    });
+  private emit(operation: CellOperation): void {
+    if (!this.locked) this.reveal.emit({ position: { x: this.x, y: this.y }, operation });
   }
 }

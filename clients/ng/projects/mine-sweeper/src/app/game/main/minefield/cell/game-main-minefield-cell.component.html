@@ -1,14 +1,23 @@
 <button
   type="button"
-  class="d-flex align-items-center justify-content-center {{
-    data?.state === 3 ? 'btn btn-outline-dark' : ''
-  }}"
-  (click)="handleClick($event)"
-  (contextmenu)="handleContextMenu($event)"
-  (dblclick)="handleDblClick($event)"
-  (touchstart)="simulateRightClick($event)"
-  (touchmove)="cancelTouchstartWhenMoveAway($event)"
-  (touchend)="simulateClickOrDblClick($event)"
+  [disabled]="locked"
+  [attr.aria-label]="'Row ' + (y + 1) + ', column ' + (x + 1) + ', ' + description"
+  [attr.data-number]="number > 0 ? number : null"
+  [attr.data-ending]="data.ending"
+  [class.open]="data.state === cellState.Revealed || data.ending === 'wrong-flag'"
+  [class.pressed]="
+    pressed && (data.state === cellState.Unrevealed || data.state === cellState.Marked)
+  "
+  (mousedown)="mouseDown($event)"
+  (mouseup)="mouseUp($event)"
+  (mouseleave)="cancelMouse()"
+  (click)="click($event)"
+  (contextmenu)="$event.preventDefault()"
+  (dblclick)="chord()"
+  (touchstart)="touchStart()"
+  (touchmove)="touchMove($event)"
+  (touchend)="touchEnd($event)"
+  (touchcancel)="cancelTouch()"
 >
   {{ content }}
 </button>

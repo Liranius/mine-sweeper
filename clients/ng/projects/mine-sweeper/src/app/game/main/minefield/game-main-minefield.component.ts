@@ -1,55 +1,61 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
-
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+} from '@angular/core';
 import { CellAction, CellState } from '../../../../../../../shared/models/cell';
-import { GameConfig, GameResult, MinefieldConfig } from '../../../../../../../shared/models/game';
+import {
+  CellOperationResult,
+  GameConfig,
+  GameResult,
+  MinefieldConfig,
+} from '../../../../../../../shared/models/game';
+import { Point2d } from '../../../../../../../shared/models/point-2d';
 import { GameService } from '../../../core/services/game.service';
 
 @Component({
   standalone: false,
   selector: 'mswp-game-main-minefield',
   templateUrl: './game-main-minefield.component.html',
+  styles: [':host { display: block; overflow: auto; border: 2px inset #ddd; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMainMinefieldComponent implements OnChanges {
-  @Input() readonly config?: GameConfig;
+  @Input() config?: GameConfig;
+  @Output() readonly played = new EventEmitter<CellOperationResult>();
   minefieldConfig?: MinefieldConfig;
-
-  private gameResult?: GameResult;
+  gameResult?: GameResult;
+  preview?: Point2d;
 
   constructor(private readonly gameService: GameService) {}
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.config?.currentValue) {
-      const config = changes.config.currentValue as GameConfig;
+  ngOnChanges(): void {
+    if (!this.config) return;
+    const { width, height } = this.config;
+    this.gameResult = undefined;
+    this.preview = undefined;
+    this.minefieldConfig = {
+      ...this.config,
+      results: Array.from({ length: width }, () =>
+        Array.from({ length: height }, () => ({ state: CellState.Unrevealed })),
+      ),
+    };
+  }
 
-      this.minefieldConfig = {
-        ...config,
-        results: new Array(config.width)
-          .fill(null)
-          .map(() =>
-            new Array(config.height).fill(null).map(() => ({ state: CellState.Unrevealed })),
-          ),
-      };
-    }
+  isPreviewed(x: number, y: number): boolean {
+    return !!this.preview && Math.abs(this.preview.x - x) <= 1 && Math.abs(this.preview.y - y) <= 1;
   }
 
   revealCell(action: CellAction): void {
-    if (this.gameResult) {
-      return;
-    }
-
-    this.gameService.operateCell(action).subscribe((result) => {
-      if (!this.minefieldConfig) {
-        throw new Error('[GameMainMinefield Component] Minefield config is not correctly set.');
-      }
-
-      if (result.result) {
-        this.gameResult = result.result;
-      }
-      result.cells.forEach((cellResult) => {
-        this.minefieldConfig!.results[cellResult.position.x][cellResult.position.y] =
-          cellResult.data;
-      });
+    const board = this.minefieldConfig;
+    if (this.gameResult || !board) return;
+    this.gameService.operateCell(action).subscribe((turn) => {
+      this.gameResult = turn.result;
+      for (const { position, data } of turn.cells) board.results[position.x][position.y] = data;
+      this.played.emit(turn);
     });
   }
 }

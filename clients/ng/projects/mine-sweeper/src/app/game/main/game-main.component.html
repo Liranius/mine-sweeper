@@ -1,1 +1,32 @@
-<mswp-game-main-minefield [config]="config"></mswp-game-main-minefield>
+<div class="tools">
+  <button type="button" (click)="chooseDifficulty.emit()">Difficulty</button>
+  <details>
+    <summary>Best times</summary>
+    <dl>
+      @for (level of bestTimes.levels; track level) {
+        <dt>{{ level }}</dt>
+        <dd>{{ bestTimes.times[level] ? bestTimes.times[level] + ' s' : '—' }}</dd>
+      }
+    </dl>
+  </details>
+</div>
+<div class="instruments">
+  <output aria-label="Remaining mines" aria-live="off">{{ counter(remainingMines) }}</output>
+  <button
+    class="face"
+    type="button"
+    aria-label="New game"
+    title="New game (F2)"
+    (click)="restart()"
+  >
+    {{ result === gameResult.Win ? '😎' : result === gameResult.Lose ? '😵' : '🙂' }}
+  </button>
+  <output aria-label="Elapsed seconds" aria-live="off">{{ counter(seconds()) }}</output>
+</div>
+<mswp-game-main-minefield
+  [config]="board"
+  (played)="updateStatus($event)"
+></mswp-game-main-minefield>
+<p role="status">
+  {{ result === gameResult.Win ? 'You won!' : result === gameResult.Lose ? 'Game over' : '' }}
+</p>

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { of, Observable } from 'rxjs';
 
 import {
+  Cell,
   CellAction,
   CellOperation,
   CellResult,
@@ -16,181 +17,124 @@ import {
 } from '../../../../../../shared/models/game';
 import { Minefield } from '../../../../../../shared/models/minefield';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class GameService {
-  static readonly Preset: { [P in PresetLevel]: GameConfig } = {
+  static readonly Preset: Record<PresetLevel, GameConfig> = {
     easy: { width: 9, height: 9, mineCount: 10 },
     normal: { width: 16, height: 16, mineCount: 40 },
     hard: { width: 30, height: 16, mineCount: 99 },
   };
 
   private result?: GameResult;
-  private readonly gameEndedError = new Error(
-    '[Game Service] Game is ended. No more operation accepted.',
-  );
   private minefield?: Minefield;
-
-  operateCell(action: CellAction): Observable<CellOperationResult> {
-    if (!this.minefield) {
-      throw new Error('[Game Service] Game not started.');
-    }
-
-    if (this.result) {
-      throw this.gameEndedError;
-    }
-
-    return of({
-      cells: this.operateCellImpl(this.minefield, action),
-      result: this.result ? this.result : undefined,
-    });
-  }
 
   start(arg: PresetLevel | GameConfig): Observable<GameConfig> {
     const config = isPresetLevel(arg) ? GameService.Preset[arg] : arg;
-
+    this.minefield = new Minefield(config.width, config.height, config.mineCount);
     this.result = undefined;
-    this.minefield = new Minefield(...(Object.values(config) as [number, number, number]));
-
-    return of(config);
+    return of({ ...config });
   }
 
-  private end(result: GameResult): void {
-    this.result = result;
-  }
+  operateCell({ position, operation }: CellAction): Observable<CellOperationResult> {
+    const field = this.minefield;
+    if (!field) throw new Error('[Game Service] Game not started.');
+    if (this.result) throw new Error('[Game Service] Game is ended. No more operation accepted.');
 
-  private operateCellImpl(minefield: Minefield, action: CellAction): CellResult[] {
-    const cellResults: CellResult[] = [];
-    const target = minefield.cells[action.position.x][action.position.y];
-
-    switch (action.operation) {
-      case CellOperation.Flag: {
-        if (target.state === CellState.Flagged) {
-          break;
-        }
-
+    const target = field.cells[position.x][position.y];
+    const cells: CellResult[] = [];
+    switch (operation) {
+      case CellOperation.Flag:
+        if (target.state !== CellState.Unrevealed) break;
         target.state = CellState.Flagged;
-        cellResults.push({
-          position: target.position,
-          data: {
-            state: target.state,
-          },
-        });
+        cells.push({ position, data: { state: target.state } });
         break;
-      }
-      case CellOperation.Mark: {
-        if (target.state === CellState.Marked) {
-          break;
-        }
-
+      case CellOperation.Mark:
+        if (target.state !== CellState.Flagged) break;
         target.state = CellState.Marked;
-        cellResults.push({
-          position: target.position,
-          data: {
-            state: target.state,
-          },
-        });
+        cells.push({ position, data: { state: target.state } });
         break;
-      }
-      case CellOperation.Unreveal: {
-        if (target.state === CellState.Unrevealed) {
-          break;
-        }
-
+      case CellOperation.Unreveal:
+        if (target.state !== CellState.Marked) break;
         target.state = CellState.Unrevealed;
-        cellResults.push({
-          position: target.position,
-          data: {
-            state: target.state,
-          },
-        });
+        cells.push({ position, data: { state: target.state } });
         break;
-      }
-      case CellOperation.Reveal: {
-        if (target.state === CellState.Revealed || target.state === CellState.Flagged) {
-          break;
-        }
-
-        target.state = CellState.Revealed;
-
-        if (target.mine) {
-          this.end(GameResult.Lose);
-          cellResults.push({
-            position: target.position,
-            data: {
-              state: target.state,
-              result: -1,
-            },
-          });
-          this.minefield!.cells.reduce((pre, cur) => pre.concat(cur))
-            .filter((cell) => cell !== target)
-            .filter((cell) => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged)
-            .map((cell) =>
-              this.operateCellImpl(minefield, {
-                position: cell.position,
-                operation: CellOperation.Reveal,
-              }),
-            )
-            .forEach((results) => cellResults.push(...results));
-          break;
-        }
-
-        const neighbors = minefield.getNeighborCells(target);
-        const result = neighbors.filter((cell) => !!cell.mine).length;
-
-        cellResults.push({
-          position: target.position,
-          data: {
-            state: target.state,
-            result,
-          },
-        });
-
-        if (!result) {
-          neighbors
-            .map((cell) =>
-              this.operateCellImpl(minefield, {
-                position: cell.position,
-                operation: CellOperation.Reveal,
-              }),
-            )
-            .forEach((results) => cellResults.push(...results));
+      case CellOperation.Reveal:
+        if (target.state !== CellState.Flagged && target.state !== CellState.Revealed) {
+          field.placeMines(target);
+          this.reveal(field, [target], cells);
         }
         break;
-      }
       case CellOperation.RevealNeighbors: {
-        const availableNeighbors = minefield
-          .getNeighborCells(target)
-          .filter((cell) => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged);
-
-        if (target.state !== CellState.Revealed || !availableNeighbors.length) {
-          break;
-        }
-
-        availableNeighbors
-          .map((cell) =>
-            this.operateCellImpl(minefield, {
-              position: cell.position,
-              operation: CellOperation.Reveal,
-            }),
-          )
-          .forEach((results) => cellResults.push(...results));
+        if (target.state !== CellState.Revealed) break;
+        const neighbors = field.getNeighborCells(target);
+        const number = neighbors.filter((cell) => cell.mine).length;
+        const flags = neighbors.filter((cell) => cell.state === CellState.Flagged).length;
+        if (number > 0 && flags === number) this.reveal(field, neighbors, cells);
         break;
       }
       default:
-        throw new Error(`[Game Service] Unknown cell operation "${action.operation}".`);
+        throw new Error(`[Game Service] Unknown cell operation "${operation}".`);
+    }
+
+    return of({
+      cells,
+      started: field.mines.length > 0,
+      remainingMines:
+        field.mineCount -
+        field.cells.flat().filter((cell) => cell.state === CellState.Flagged).length,
+      result: this.result,
+    });
+  }
+
+  private reveal(field: Minefield, pending: Cell[], changes: CellResult[]): void {
+    while (pending.length) {
+      const cell = pending.pop()!;
+      if (cell.state === CellState.Flagged || cell.state === CellState.Revealed) continue;
+      cell.state = CellState.Revealed;
+      if (cell.mine) {
+        this.result = GameResult.Lose;
+        this.showLoss(field, cell, changes);
+        return;
+      }
+
+      const neighbors = field.getNeighborCells(cell);
+      const number = neighbors.filter((neighbor) => neighbor.mine).length;
+      changes.push({ position: cell.position, data: { state: cell.state, result: number } });
+      if (number === 0) pending.push(...neighbors);
     }
 
     if (
-      !minefield.cells
-        .reduce((pre, cur) => pre.concat(cur))
-        .filter((cell) => cell.state === CellState.Unrevealed).length &&
-      this.result !== GameResult.Lose
+      field.cells.every((column) =>
+        column.every((cell) => cell.mine || cell.state === CellState.Revealed),
+      )
     ) {
-      this.end(GameResult.Win);
+      this.result = GameResult.Win;
+      for (const { cell } of field.mines) {
+        if (cell.state === CellState.Flagged) continue;
+        if (cell.state === CellState.Marked) cell.state = CellState.Unrevealed;
+        cell.state = CellState.Flagged;
+        changes.push({ position: cell.position, data: { state: cell.state } });
+      }
     }
+  }
 
-    return cellResults;
+  private showLoss(field: Minefield, detonated: Cell, changes: CellResult[]): void {
+    changes.push({
+      position: detonated.position,
+      data: { state: CellState.Revealed, result: -1, ending: 'detonated' },
+    });
+    for (const cell of field.cells.flat()) {
+      if (cell.mine && cell.state !== CellState.Flagged && cell !== detonated) {
+        changes.push({
+          position: cell.position,
+          data: { state: CellState.Revealed, result: -1, ending: 'mine' },
+        });
+      } else if (!cell.mine && cell.state === CellState.Flagged) {
+        changes.push({
+          position: cell.position,
+          data: { state: cell.state, ending: 'wrong-flag' },
+        });
+      }
+    }
   }
 }

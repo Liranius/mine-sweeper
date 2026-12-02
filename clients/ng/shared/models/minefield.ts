@@ -1,71 +1,42 @@
 import { Cell } from './cell';
+import { gameConfigError } from './game';
 import { Mine } from './mine';
 
 export class Minefield {
   readonly cells: Cell[][];
-  readonly mines: Mine[];
+  readonly mines: Mine[] = [];
 
   constructor(
     public readonly width: number,
     public readonly height: number,
     public readonly mineCount: number,
   ) {
-    if (mineCount > width * height) {
-      throw new Error('[Minefield] Cannot create minefield with mines more than cells.');
-    }
+    const error = gameConfigError(this);
+    if (error) throw new RangeError(error);
+    this.cells = Array.from({ length: width }, (_, x) =>
+      Array.from({ length: height }, (_, y) => new Cell({ x, y })),
+    );
+  }
 
-    this.cells = new Array(width)
-      .fill(null)
-      .map((_, x) => new Array(height).fill(null).map((__, y) => new Cell({ x, y })));
-    this.mines = new Array(mineCount).fill(null);
-
-    for (let i = 0; i < mineCount; i++) {
-      this.placeAMine(i);
+  placeMines(firstReveal: Cell): void {
+    if (this.mines.length) return;
+    const candidates = this.cells.flat().filter((cell) => cell !== firstReveal);
+    // Sample without replacement. Even the densest board takes one draw per mine.
+    for (let i = 0; i < this.mineCount; i++) {
+      const index = Math.floor(Math.random() * candidates.length);
+      const cell = candidates[index];
+      candidates[index] = candidates[candidates.length - 1];
+      candidates.pop();
+      const mine = new Mine(cell);
+      cell.addMine(mine);
+      this.mines.push(mine);
     }
   }
 
-  getNeighborCells(cell: Cell): Cell[] {
+  getNeighborCells({ position: { x, y } }: Cell): Cell[] {
     return this.cells
-      .slice(Math.max(0, cell.position.x - 1), Math.min(this.cells.length, cell.position.x + 2))
-      .reduce(
-        (pre, cur) =>
-          pre.concat(
-            cur.slice(
-              Math.max(0, cell.position.y - 1),
-              Math.min(this.cells[0].length, cell.position.y + 2),
-            ),
-          ),
-        [],
-      )
-      .filter((neighbor) => neighbor !== cell);
-  }
-
-  private canPlaceMineIn(cell: Cell): boolean {
-    if (cell.mine) {
-      return false;
-    }
-
-    // TODO: Support custom game.
-    return this.getNeighborCells(cell)
-      .map((neighbor) => neighbor.mine)
-      .includes(undefined);
-  }
-
-  private pickARandomCell(): Cell {
-    const x = Math.floor(Math.random() * this.width);
-    const y = Math.floor(Math.random() * this.height);
-
-    return this.cells[x][y];
-  }
-
-  private placeAMine(mineIndex: number): void {
-    let cell = this.pickARandomCell();
-
-    while (!this.canPlaceMineIn(cell)) {
-      cell = this.pickARandomCell();
-    }
-
-    cell.addMine(new Mine(cell));
-    this.mines[mineIndex] = cell.mine!;
+      .slice(Math.max(0, x - 1), x + 2)
+      .flatMap((column) => column.slice(Math.max(0, y - 1), y + 2))
+      .filter((cell) => cell.position.x !== x || cell.position.y !== y);
   }
 }

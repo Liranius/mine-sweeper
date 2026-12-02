@@ -2,6 +2,8 @@
 
 一个 Angular 扫雷游戏，支持预设难度和自定义棋盘。应用位于 `clients/ng/projects/mine-sweeper`，棋盘模型和管道位于 `clients/ng/shared`。两者属于同一应用包，整个仓库使用根目录的 pnpm 锁文件。
 
+首次翻格一定安全，翻开所有安全格即获胜。右键或触屏长按会依次插旗、标问号和清除标记。在已翻开的数字上同时按下鼠标左右键并松开，或双击、双点该数字，可以快速翻开邻格。周围旗数须等于数字，插错旗仍可能触雷。点击笑脸或按 F2 可按原难度重开。三档预设难度的最佳用时保存在当前浏览器中。
+
 ## 启动
 
 在仓库根目录执行以下命令。这里使用已初始化的 fnm，也可以直接安装相同版本的 Node.js。
@@ -15,7 +17,37 @@ pnpm run hooks:install
 pnpm --filter ng start
 ```
 
-打开 <http://localhost:4200>。本项目使用 Angular 22.3.2、Angular CLI 22.3.0、TypeScript 6.0.3 和 Node 24.22.2、pnpm 12.4.2。升级工具链时一起复验应用、共享代码和浏览器测试。[Angular 版本兼容表](https://angular.dev/reference/versions)
+打开 <http://localhost:4200/minesweeper/>。本项目使用 Angular 22.3.2、Angular CLI 22.3.0、TypeScript 6.0.3 和 Node 24.22.2、pnpm 12.4.2。升级工具链时一起复验应用、共享代码和浏览器测试。[Angular 版本兼容表](https://angular.dev/reference/versions)
+
+## 部署为 PWA
+
+在仓库根目录运行 `pnpm --filter ng run build:prod`。将 `clients/ng/dist/mine-sweeper/` **里面的所有文件**一起上传到 HTTPS 站点的 `minesweeper/` 目录，访问地址为 `https://你的域名/minesweeper/`。构建已固定此路径，安装入口、图标和 Service Worker 都在该目录下。
+
+首次部署建议由现有服务器直接提供静态文件，开启 Brotli 或 gzip 压缩。首次加载后，Service Worker 会从本机缓存提供游戏资源。如果实际用户分布在多个地区且首次加载慢，或流量高峰接近源站带宽上限，可以让同一域名经 CDN 回源，沿用 `/minesweeper/` 的访问路径。[CDN 的工作原理](https://web.dev/articles/content-delivery-networks)
+
+发布新版时一次切换整套产物。让入口 `/minesweeper/`、`index.html`、`manifest.webmanifest`、`ngsw.json` 和 `ngsw-worker.js` 每次使用前重新验证（`Cache-Control: no-cache`）。带内容哈希的 JS 和 CSS 可以设置 `Cache-Control: public, max-age=31536000, immutable`。接入 CDN 后，边缘缓存也应遵循这些响应头，并保持文件内容与构建产物一致，以便通过 Angular 的哈希校验。[Angular 发布说明](https://angular.dev/ecosystem/service-workers/devops) · [HTTP 缓存指令](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
+
+本地预览运行 `pnpm --filter ng run preview`，打开 <http://127.0.0.1:4173/minesweeper/>。首次在线访问并完成缓存后，可断网关闭并重新打开游戏。支持安装的浏览器可通过地址栏或菜单安装，iOS Safari 可在分享菜单选择“添加到主屏幕”。
+
+### 通过 GitHub Actions 发布
+
+等目标提交的 **Frontend quality** 在 `master` 上通过，然后打开 **Actions → Release → Run workflow**，选择 `master`。Release 下载该提交通过门禁的静态文件，打包、演练版本切换，再通过 SSH 发布到服务器。构建产物保留 7 天。若已过期，可在 `master` 对当前提交重新运行 Frontend quality，成功后再运行 Release。[发布工作流](.github/workflows/release.yml)
+
+首次使用时，在仓库 **Settings → Environments** 创建 `production`，将允许部署的分支设为 `master`，填写以下配置。
+
+| 类型     | 名称                         | 值                                                                             |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| Variable | `DEPLOY_HOST`、`DEPLOY_USER` | GitHub 托管 runner 可访问的 SSH 主机名及发布账号                               |
+| Variable | `DEPLOY_PORT`                | SSH 端口，默认 `22`                                                            |
+| Variable | `DEPLOY_ROOT`                | 服务器上存放版本的专用绝对路径，默认 `/srv/example-game`                        |
+| Secret   | `DEPLOY_SSH_KEY`             | 支持非交互登录的专用 SSH 私钥。将对应公钥加入发布账号的 `authorized_keys`      |
+| Secret   | `DEPLOY_KNOWN_HOSTS`         | 经服务器管理员核实的 OpenSSH 主机公钥记录。非默认端口使用 `[主机名]:端口` 格式 |
+
+服务器使用 Linux、Bash、GNU tar、GNU coreutils 和 `flock`。预先建立 `DEPLOY_ROOT` 并给发布账号写权限、给 Web 服务读取和遍历权限。将 HTTPS 站点的 `/minesweeper/` 映射到 `DEPLOY_ROOT/current/`。例如，站点根目录为 `/var/www/example-site` 且入口尚未创建时，可运行 `ln -sT /srv/example-game/current /var/www/example-site/minesweeper`。已有手工部署的站点可以先发布首个版本，再切换 Web 服务的目录映射。
+
+默认手动发布。在 **Settings → Secrets and variables → Actions → Variables** 将**仓库变量** `DEPLOY_ON_PUSH` 设为 `true` 后，每次推送到 `master` 的 Frontend quality 成功完成时，Release 会自动发布该次运行的产物。
+
+每次发布先在临时目录解压，再原子切换 `current`。传输或校验失败时，线上继续使用原版本。发布记录中的版本目录保存在 `DEPLOY_ROOT/releases/`，可按服务器保留策略清理已停用的版本。
 
 ## 开发与验证
 
@@ -29,15 +61,15 @@ pnpm --filter ng start
 | `pnpm run lint`                             | 用 ESLint、angular-eslint 检查 TS、Angular 模板及 JS 配置，再用 Stylelint 检查 SCSS |
 | `pnpm run typecheck`                        | 用 Angular 编译器检查应用和模板，再检查单元测试、共享目录和 E2E 的 TypeScript       |
 | `pnpm test` / `pnpm run test:ci`            | 用 Vitest 在 Chromium 中运行单元测试，本地交互模式监听变更，CI 使用无头模式单次运行 |
-| `pnpm run build:prod` / `pnpm run preview`  | 生成 `dist/mine-sweeper` / 在 <http://127.0.0.1:4173> 预览已有产物                  |
-| `pnpm run e2e`                              | 构建生产版本，再用 Playwright 检查简单难度、格子标记和自定义棋盘                    |
+| `pnpm run build:prod` / `pnpm run preview`  | 生成 `dist/mine-sweeper` 并在 `/minesweeper/` 预览已有产物                          |
+| `pnpm run e2e`                              | 构建生产版本，用 Playwright 检查标记、双键与触屏操作、胜负结算、重开和自定义棋盘    |
 | `pnpm run check:ci`                         | 运行完整检查，再用 `e2e:dist` 测试刚生成的生产文件                                  |
 
 Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被占用时测试失败，运行结束后关闭服务。浏览器交互失败的跟踪文件位于 `clients/ng/test-results`，可以用 `pnpm exec playwright show-trace <trace.zip>` 查看。
 
 ## 提交与 CI
 
-在仓库根目录执行 `pnpm run hooks:install` 启用 Lefthook。提交时依次对匹配的暂存文件执行 Oxfmt、ESLint 或 Stylelint，并重新暂存修复。GitHub Actions 在 PR 和推送到 `master` 时使用固定 Node 版本执行 `pnpm install --frozen-lockfile` 和 `pnpm run check:ci`。CI 检查源码，仅生成本地构建和测试产物。[工作流配置](.github/workflows/quality.yml)
+在仓库根目录执行 `pnpm run hooks:install` 启用 Lefthook。提交时依次对匹配的暂存文件执行 Oxfmt、ESLint 或 Stylelint，并重新暂存修复。Frontend quality 在 PR 和推送到 `master` 时使用固定 Node 版本执行 `pnpm install --frozen-lockfile` 和 `pnpm run check:ci`，通过 `quality-gate` 报告检查结果。成功的 `master` 构建会归档已测试的站点文件，供独立的 Release 工作流按需发布。[质量门禁](.github/workflows/quality.yml) · [发布工作流](.github/workflows/release.yml)
 
 安装依赖和 Chromium 后，可在根目录执行 `pnpm run verify:failures`。该命令在临时 Git 仓库中离线安装依赖，验证工具版本、锁文件、模板、类型、样式、测试、构建预算及暂存区的错误会触发预期结果。CI 会在正常检查通过后执行同一组验收。
 

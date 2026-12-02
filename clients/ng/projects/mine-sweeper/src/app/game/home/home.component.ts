@@ -1,7 +1,10 @@
 import { Component, EventEmitter, Output } from '@angular/core';
-
-import { GameConfig, PresetLevel } from '../../../../../../shared/models/game';
-import { GameService } from '../../core/services/game.service';
+import {
+  GameConfig,
+  gameConfigError,
+  maxMineCount,
+  PresetLevel,
+} from '../../../../../../shared/models/game';
 
 @Component({
   standalone: false,
@@ -10,28 +13,16 @@ import { GameService } from '../../core/services/game.service';
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent {
-  customConfig: GameConfig = {
-    width: 9,
-    height: 9,
-    mineCount: 10,
-  };
+  customConfig: GameConfig = { width: 9, height: 9, mineCount: 10 };
   isSettingCustomGame = false;
-  @Output() readonly gameStart = new EventEmitter<GameConfig>();
+  readonly maxMineCount = maxMineCount;
+  @Output() readonly gameStart = new EventEmitter<PresetLevel | GameConfig>();
 
-  constructor(private readonly gameService: GameService) {}
-
-  cancelCustomGameSetting(): void {
-    this.isSettingCustomGame = false;
+  get configError(): string | undefined {
+    return gameConfigError(this.customConfig);
   }
 
-  startNewGame(config: PresetLevel | GameConfig): void {
-    this.gameService.start(config).subscribe((gameConfig) => {
-      this.gameStart.emit(gameConfig);
-      this.isSettingCustomGame = false;
-    });
-  }
-
-  setCustomGame(): void {
-    this.isSettingCustomGame = true;
+  startCustomGame(): void {
+    if (!this.configError) this.gameStart.emit({ ...this.customConfig });
   }
 }
