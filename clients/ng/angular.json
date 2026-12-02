@@ -25,7 +25,7 @@
             "index": "projects/mine-sweeper/src/index.html",
             "tsConfig": "projects/mine-sweeper/tsconfig.app.json",
             "assets": ["projects/mine-sweeper/src/favicon.ico", "projects/mine-sweeper/src/assets"],
-            "styles": ["projects/mine-sweeper/src/styles.scss"],
+            "styles": ["node_modules/bootstrap/dist/css/bootstrap.min.css"],
             "scripts": [],
             "browser": "projects/mine-sweeper/src/main.ts"
           },

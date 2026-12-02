@@ -8,7 +8,6 @@ import { GameService } from '../../../core/services/game.service';
   standalone: false,
   selector: 'mswp-game-main-minefield',
   templateUrl: './game-main-minefield.component.html',
-  styleUrls: ['./game-main-minefield.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMainMinefieldComponent implements OnChanges {
