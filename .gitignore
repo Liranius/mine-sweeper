@@ -47,3 +47,7 @@ Thumbs.db
 /clients/ng/dist/
 /clients/ng/out-tsc/
 /clients/ng/coverage/
+/clients/ng/.angular/
+/clients/ng/test-results/
+/clients/ng/playwright-report/
+/.husky/_/

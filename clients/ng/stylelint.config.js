@@ -1,5 +1,5 @@
 module.exports = {
-  extends: ['stylelint-prettier/recommended'],
+  extends: ['stylelint-config-prettier'],
   plugins: [
     'stylelint-scss',
     'stylelint-order'
@@ -85,7 +85,6 @@ module.exports = {
     'property-case': 'lower',
     'declaration-bang-space-after': 'never',
     'declaration-bang-space-before': 'always',
-    'declaration-colon-space-after': 'always-single-line',
     'declaration-colon-space-before': 'never',
     'declaration-empty-line-before': 'never',
     'declaration-block-single-line-max-declarations': 1,

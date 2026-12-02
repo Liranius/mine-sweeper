@@ -2,6 +2,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 
 @Pipe({
+  standalone: false,
   name: 'safeStyle'
 })
 export class SafeStylePipe implements PipeTransform {

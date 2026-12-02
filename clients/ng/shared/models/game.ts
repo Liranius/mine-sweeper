@@ -11,7 +11,7 @@ export interface MinefieldConfig extends GameConfig {
 }
 
 export type PresetLevel = 'easy' | 'normal' | 'hard';
-export function isPresetLevel(arg: any): arg is PresetLevel {
+export function isPresetLevel(arg: unknown): arg is PresetLevel {
   return arg === 'easy' || arg === 'normal' || arg === 'hard';
 }
 

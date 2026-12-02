@@ -1,0 +1,1 @@
+cd clients/ng && npm run lint:staged

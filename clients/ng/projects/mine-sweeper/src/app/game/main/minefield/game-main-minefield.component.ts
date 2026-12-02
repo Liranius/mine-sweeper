@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 
 import { CellAction, CellState } from '../../../../../../../shared/models/cell';
 import { GameConfig, GameResult, MinefieldConfig } from '../../../../../../../shared/models/game';
 import { GameService } from '../../../core/services/game.service';
 
 @Component({
+  standalone: false,
   selector: 'mswp-game-main-minefield',
   templateUrl: './game-main-minefield.component.html',
   styleUrls: ['./game-main-minefield.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class GameMainMinefieldComponent implements OnChanges, OnInit {
+export class GameMainMinefieldComponent implements OnChanges {
   @Input() readonly config?: GameConfig;
   minefieldConfig?: MinefieldConfig;
 
@@ -31,8 +32,6 @@ export class GameMainMinefieldComponent implements OnChanges, OnInit {
     }
   }
 
-  ngOnInit(): void {}
-
   revealCell(action: CellAction): void {
     if (this.gameResult) {
       return;
@@ -50,9 +49,5 @@ export class GameMainMinefieldComponent implements OnChanges, OnInit {
         this.minefieldConfig!.results[cellResult.position.x][cellResult.position.y] = cellResult.data;
       });
     });
-  }
-
-  trackByIndex<T>(index: number, item: T): number {
-    return index;
   }
 }

@@ -22,7 +22,7 @@ async function startPreview(port) {
 module.exports = { startPreview };
 
 if (require.main === module) {
-  startPreview(4173)
+  startPreview(Number(process.argv[2] ?? 4173))
     .then(server => console.log(`http://127.0.0.1:${server.address().port}/`))
     .catch(error => {
       console.error(error.message);

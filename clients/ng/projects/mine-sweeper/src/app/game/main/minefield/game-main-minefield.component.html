@@ -1,11 +1,11 @@
 <div class="d-flex m-auto">
-  <div class="d-flex flex-column" *ngFor="let x of config?.width | repeatTimes; trackBy: trackByIndex">
-    <mswp-game-main-minefield-cell
-      *ngFor="let y of config?.height | repeatTimes; trackBy: trackByIndex"
-      [x]="x"
-      [y]="y"
-      [data]="(minefieldConfig?.results)[x][y]"
-      (reveal)="revealCell($event)"
-    ></mswp-game-main-minefield-cell>
-  </div>
+  @if (minefieldConfig; as board) {
+    @for (column of board.results; track $index; let x = $index) {
+      <div class="d-flex flex-column">
+        @for (cell of column; track $index; let y = $index) {
+          <mswp-game-main-minefield-cell [x]="x" [y]="y" [data]="cell" (reveal)="revealCell($event)"></mswp-game-main-minefield-cell>
+        }
+      </div>
+    }
+  }
 </div>

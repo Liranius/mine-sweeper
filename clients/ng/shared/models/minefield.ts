@@ -5,7 +5,11 @@ export class Minefield {
   readonly cells: Cell[][];
   readonly mines: Mine[];
 
-  constructor(public readonly width: number, public readonly height: number, public readonly mineCount: number) {
+  constructor(
+    public readonly width: number,
+    public readonly height: number,
+    public readonly mineCount: number
+  ) {
     if (mineCount > width * height) {
       throw new Error('[Minefield] Cannot create minefield with mines more than cells.');
     }

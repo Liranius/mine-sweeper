@@ -4,6 +4,7 @@ import { GameConfig, PresetLevel } from '../../../../../../shared/models/game';
 import { GameService } from '../../core/services/game.service';
 
 @Component({
+  standalone: false,
   selector: 'mswp-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss']

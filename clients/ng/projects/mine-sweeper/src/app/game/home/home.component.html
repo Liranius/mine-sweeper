@@ -1,11 +1,10 @@
-<ng-container *ngIf="!isSettingCustomGame; else customGamePanel">
+@if (!isSettingCustomGame) {
   <p>Welcome to play my Mine Sweeper game!</p>
   <button type="button" class="d-block" (click)="startNewGame('easy')">Easy</button>
   <button type="button" class="d-block" (click)="startNewGame('normal')">Normal</button>
   <button type="button" class="d-block" (click)="startNewGame('hard')">Hard</button>
   <button type="button" class="d-block" (click)="setCustomGame()">Custom</button>
-</ng-container>
-<ng-template #customGamePanel>
+} @else {
   <form>
     <div class="form-group">
       <input
@@ -46,4 +45,4 @@
     <button type="submit" class="d-block" (click)="startNewGame(customConfig)">Custom</button>
     <button type="button" class="d-block" (click)="cancelCustomGameSetting()">Cancel</button>
   </form>
-</ng-template>
+}

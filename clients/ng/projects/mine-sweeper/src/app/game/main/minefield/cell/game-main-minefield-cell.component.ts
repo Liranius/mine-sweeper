@@ -6,6 +6,7 @@ import { CellAction, CellOperation, CellResultData, CellState } from '../../../.
 import { Point2d } from '../../../../../../../../shared/models/point-2d';
 
 @Component({
+  standalone: false,
   selector: 'mswp-game-main-minefield-cell',
   templateUrl: './game-main-minefield-cell.component.html',
   styleUrls: ['./game-main-minefield-cell.component.scss'],
@@ -23,8 +24,6 @@ export class GameMainMinefieldCellComponent implements OnChanges {
   private readonly touchLongPressThreshold = 500;
   private touchLongPressTimer = NEVER.subscribe();
   private touchDoublePressTimer = NEVER.subscribe();
-
-  constructor() {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.x || changes.y) {
