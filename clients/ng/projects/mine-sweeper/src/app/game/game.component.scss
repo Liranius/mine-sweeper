@@ -1,0 +1,24 @@
+:host {
+  display: flex;
+  padding: 12px;
+  min-height: 100dvh;
+  background: #e6ecea;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.window {
+  margin: auto;
+  border: 2px outset #ededed;
+  padding: 3px;
+  max-width: 100%;
+  background: #c0c0c0;
+}
+
+h1 {
+  margin: 0;
+  padding: 5px 8px;
+  background: linear-gradient(90deg, #103c7b, #547da9);
+  font-weight: bold;
+  font-size: 14px;
+  color: white;
+}

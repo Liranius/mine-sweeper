@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const workspace = resolve(__dirname, '../../..');
 const port = 44173;
-const baseURL = `http://127.0.0.1:${port}`;
+const baseURL = `http://127.0.0.1:${port}/minesweeper/`;
 
 export default defineConfig({
   testDir: './src',

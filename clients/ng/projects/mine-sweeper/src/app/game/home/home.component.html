@@ -1,45 +1,44 @@
 @if (!isSettingCustomGame) {
-  <p>Welcome to play my Mine Sweeper game!</p>
-  <button type="button" class="d-block" (click)="startNewGame('easy')">Easy</button>
-  <button type="button" class="d-block" (click)="startNewGame('normal')">Normal</button>
-  <button type="button" class="d-block" (click)="startNewGame('hard')">Hard</button>
-  <button type="button" class="d-block" (click)="setCustomGame()">Custom</button>
+  <h2>New game</h2>
+  <div class="choices">
+    <button type="button" (click)="gameStart.emit('easy')">Easy</button>
+    <button type="button" (click)="gameStart.emit('normal')">Normal</button>
+    <button type="button" (click)="gameStart.emit('hard')">Hard</button>
+    <button type="button" (click)="isSettingCustomGame = true">Custom</button>
+  </div>
 } @else {
-  <form>
-    <div>
-      <input
-        type="number"
-        name="width"
-        title="Width"
-        placeholder="Width"
-        min="9"
-        max="30"
-        [(ngModel)]="customConfig.width"
-      />
-    </div>
-    <div>
+  <h2>Custom board</h2>
+  <form (ngSubmit)="startCustomGame()">
+    <label
+      >Width
+      <input type="number" name="width" min="9" max="30" required [(ngModel)]="customConfig.width"
+    /></label>
+    <label
+      >Height
       <input
         type="number"
         name="height"
-        title="Height"
-        placeholder="Height"
         min="9"
         max="24"
+        required
         [(ngModel)]="customConfig.height"
-      />
-    </div>
-    <div>
+    /></label>
+    <label
+      >Mine Count
       <input
         type="number"
         name="mineCount"
-        title="Mine Count"
-        placeholder="Mine Count"
         min="10"
-        [max]="(customConfig.width - 1) * (customConfig.height - 1)"
+        [max]="maxMineCount(customConfig.width, customConfig.height)"
+        required
         [(ngModel)]="customConfig.mineCount"
-      />
+    /></label>
+    @if (configError; as message) {
+      <p role="status">{{ message }}</p>
+    }
+    <div class="choices">
+      <button type="submit" [disabled]="!!configError">Custom</button>
+      <button type="button" (click)="isSettingCustomGame = false">Cancel</button>
     </div>
-    <button type="submit" class="d-block" (click)="startNewGame(customConfig)">Custom</button>
-    <button type="button" class="d-block" (click)="cancelCustomGameSetting()">Cancel</button>
   </form>
 }

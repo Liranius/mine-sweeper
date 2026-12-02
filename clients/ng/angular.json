@@ -18,19 +18,25 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "baseHref": "/minesweeper/",
             "outputPath": {
               "base": "dist/mine-sweeper",
               "browser": ""
             },
             "index": "projects/mine-sweeper/src/index.html",
             "tsConfig": "projects/mine-sweeper/tsconfig.app.json",
-            "assets": ["projects/mine-sweeper/src/favicon.ico", "projects/mine-sweeper/src/assets"],
+            "assets": [
+              "projects/mine-sweeper/src/favicon.ico",
+              "projects/mine-sweeper/src/manifest.webmanifest",
+              "projects/mine-sweeper/src/assets"
+            ],
             "styles": ["node_modules/bootstrap/dist/css/bootstrap.min.css"],
             "scripts": [],
             "browser": "projects/mine-sweeper/src/main.ts"
           },
           "configurations": {
             "production": {
+              "serviceWorker": "projects/mine-sweeper/ngsw-config.json",
               "fileReplacements": [
                 {
                   "replace": "projects/mine-sweeper/src/environments/environment.ts",

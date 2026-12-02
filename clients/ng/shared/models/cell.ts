@@ -24,10 +24,12 @@ export interface CellAction {
 export type CellResultData =
   | {
       state: CellState.Flagged | CellState.Unrevealed | CellState.Marked;
+      ending?: 'wrong-flag';
     }
   | {
       state: CellState.Revealed;
-      result: number; // Total mines in adjacent cells, -1 means mine in current cell is exploded.
+      result: number; // Adjacent mine count, or -1 for a mine shown after a loss.
+      ending?: 'mine' | 'detonated';
     };
 
 export interface CellResult {
@@ -100,6 +102,9 @@ export class Cell {
   addMine(mine: Mine): void {
     if (!this._mine) {
       this._mine = mine;
+      if (this.state === CellState.Flagged) {
+        mine.state = MineState.Flagged;
+      }
     } else {
       throw new Error('[Cell] A mine has been added to this cell.');
     }

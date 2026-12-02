@@ -1,4 +1,60 @@
 button {
+  display: grid;
+  border: 2px solid;
+  border-color: #fff #777 #777 #fff;
+  padding: 0;
   width: 24px;
   height: 24px;
+  background: silver;
+  font:
+    bold 16px/1 Tahoma,
+    Arial,
+    sans-serif;
+  color: #111;
+  place-items: center;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.open,
+.pressed,
+button:enabled:active {
+  border: 1px solid #909090;
+}
+
+button:disabled {
+  opacity: 1;
+}
+
+[data-ending='detonated'] {
+  background: #ff4b3f;
+}
+
+[data-ending='wrong-flag'] {
+  color: #a00000;
+}
+
+[data-number='1'] {
+  color: #0000ba;
+}
+[data-number='2'] {
+  color: #006600;
+}
+[data-number='3'] {
+  color: #bb0000;
+}
+[data-number='4'] {
+  color: #000066;
+}
+[data-number='5'] {
+  color: #720000;
+}
+[data-number='6'] {
+  color: #006666;
+}
+[data-number='7'] {
+  color: #111;
+}
+[data-number='8'] {
+  color: #555;
 }

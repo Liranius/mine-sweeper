@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Frontend quality]
+    branches: [master]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  find-build:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'workflow_run' && vars.DEPLOY_ON_PUSH == 'true' &&
+       github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      id: ${{ steps.build.outputs.id }}
+      sha: ${{ steps.build.outputs.sha }}
+      number: ${{ steps.build.outputs.number }}
+      attempt: ${{ steps.build.outputs.attempt }}
+    steps:
+      - name: Identify the successful quality run for this commit
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            runs=$(jq '[.workflow_run]' "$GITHUB_EVENT_PATH")
+          else
+            runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/quality.yml/runs" \
+              -f branch=master -f head_sha="$TARGET_SHA" -f status=success --jq '.workflow_runs')
+          fi
+          if ! jq -er --arg repo "$GITHUB_REPOSITORY" --arg sha "$TARGET_SHA" '
+            first(.[] | select(
+              .path == ".github/workflows/quality.yml" and .head_repository.full_name == $repo and
+              .head_branch == "master" and .head_sha == $sha and .conclusion == "success" and
+              (.event == "push" or .event == "workflow_dispatch")
+            )) | "id=\(.id)\nsha=\(.head_sha)\nnumber=\(.run_number)\nattempt=\(.run_attempt)"
+          ' <<< "$runs" >> "$GITHUB_OUTPUT"; then
+            echo "::error::No successful master quality build for $TARGET_SHA. Run Frontend quality for this commit first."
+            exit 1
+          fi
+
+  publish:
+    needs: find-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: minesweeper-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find-build.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.find-build.outputs.id }}
+          name: minesweeper-${{ needs.find-build.outputs.sha }}
+          path: clients/ng/dist/mine-sweeper/
+      - name: Package and test the verified site
+        run: |
+          tar -czf "$RUNNER_TEMP/minesweeper.tar.gz" -C clients/ng/dist/mine-sweeper .
+          bash scripts/check-publish.sh "$RUNNER_TEMP/minesweeper.tar.gz"
+      - name: Publish the tested bundle over SSH
+        env:
+          QUALITY_SHA: ${{ needs.find-build.outputs.sha }}
+          QUALITY_RUN_NUMBER: ${{ needs.find-build.outputs.number }}
+          QUALITY_RUN_ATTEMPT: ${{ needs.find-build.outputs.attempt }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_ROOT: ${{ secrets.DEPLOY_ROOT }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: python3 scripts/publish.py "$RUNNER_TEMP/minesweeper.tar.gz"

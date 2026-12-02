@@ -24,3 +24,4 @@ minimumReleaseAgeExclude:
   - '@playwright/test@1.65.2'
   - playwright-core@1.65.2
   - playwright@1.65.2
+  - '@angular/service-worker@22.3.2'
