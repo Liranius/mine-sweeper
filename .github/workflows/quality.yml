@@ -34,3 +34,15 @@ jobs:
           path: clients/ng/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  quality-gate:
+    name: quality-gate
+    needs: quality
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful frontend checks
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: test "$QUALITY_RESULT" = success
