@@ -39,4 +39,6 @@ Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被�
 
 在仓库根目录执行 `pnpm run hooks:install` 启用 Lefthook。提交时依次对匹配的暂存文件执行 Oxfmt、ESLint 或 Stylelint，并重新暂存修复。GitHub Actions 在 PR 和推送到 `master` 时使用固定 Node 版本执行 `pnpm install --frozen-lockfile` 和 `pnpm run check:ci`。CI 检查源码，仅生成本地构建和测试产物。[工作流配置](.github/workflows/quality.yml)
 
+安装依赖和 Chromium 后，可在根目录执行 `pnpm run verify:failures`。该命令在临时 Git 仓库中离线安装依赖，验证工具版本、锁文件、模板、类型、样式、测试、构建预算及暂存区的错误会触发预期结果。CI 会在正常检查通过后执行同一组验收。
+
 此次升级的验证范围、平台设置和遗留项见[工程基线](docs/engineering-baseline.md)。

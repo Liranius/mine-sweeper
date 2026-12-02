@@ -2,6 +2,7 @@
   "name": "mine-sweeper-workspace",
   "private": true,
   "scripts": {
+    "verify:failures": "node scripts/verify-failures.mjs",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "hooks:install": "git config --local core.hooksPath .githooks",

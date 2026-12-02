@@ -1,6 +1,7 @@
 packages:
   - clients/ng
 engineStrict: true
+pmOnFail: error
 strictPeerDependencies: true
 saveExact: true
 overrides:

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec pnpm exec lefthook run pre-commit
+exec pnpm exec lefthook run pre-commit --no-auto-install
