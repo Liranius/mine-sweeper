@@ -79,7 +79,9 @@ jobs:
     if: github.event_name == 'workflow_run' || !inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: production
+    environment:
+      name: production
+      url: https://www.example.com/minesweeper/
     concurrency:
       group: minesweeper-production
       cancel-in-progress: false
@@ -100,7 +102,8 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_ROOT: ${{ secrets.DEPLOY_ROOT }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: python3 scripts/publish.py "$RUNNER_TEMP/minesweeper.tar.gz"
+      - name: Verify the deployed PWA on the public domain
+        run: python3 scripts/check-live.py "$RUNNER_TEMP/minesweeper.tar.gz"

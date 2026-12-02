@@ -13,10 +13,8 @@ def publish(archive):
         if not os.environ.get(name):
             raise SystemExit(f"Missing production setting: {name}")
 
-    activate = Path(__file__).with_name("publish-release.sh").read_text(encoding="utf-8")
     command = shlex.join([
-        "bash", "-c", activate, "publish-release",
-        os.environ.get("DEPLOY_ROOT") or "/srv/example-game",
+        "minesweeper-release",
         os.environ["QUALITY_RUN_NUMBER"], os.environ["QUALITY_RUN_ATTEMPT"], os.environ["QUALITY_SHA"],
     ])
     with TemporaryDirectory() as directory, archive.open("rb") as bundle:
