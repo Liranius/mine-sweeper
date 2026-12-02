@@ -31,7 +31,9 @@ pnpm --filter ng start
 
 ### 通过 GitHub Actions 发布
 
-等目标提交的 **Frontend quality** 在 `master` 上通过，然后打开 **Actions → Release → Run workflow**，选择 `master`。Release 下载该提交通过门禁的静态文件，打包、演练版本切换，再通过 SSH 发布到服务器。构建产物保留 7 天。若已过期，可在 `master` 对当前提交重新运行 Frontend quality，成功后再运行 Release。[发布工作流](.github/workflows/release.yml)
+打开 **Actions → Release → Run workflow**，选择 `master`。Release 会等待所选提交的 **Frontend quality** 通过，下载该次构建的静态文件，打包并通过临时 SSH 服务演练发布。质量检查失败会终止发布。构建产物保留 7 天，过期后可在 `master` 对当前提交重新运行 Frontend quality。[发布工作流](.github/workflows/release.yml)
+
+勾选 **dry_run** 可以在配置服务器前验证发布流程，并从该次运行的 **Artifacts** 下载包含 `minesweeper.tar.gz` 的发布包。保持未勾选时，Release 会把同一个包通过 SSH 发布到生产服务器。
 
 首次使用时，在仓库 **Settings → Environments** 创建 `production`，将允许部署的分支设为 `master`，填写以下配置。
 
