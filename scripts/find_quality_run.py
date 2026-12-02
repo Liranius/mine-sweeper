@@ -18,11 +18,16 @@ def matches(run, repo, sha):
 
 
 def list_runs(repo, sha):
-    data = subprocess.check_output([
+    command = [
         "gh", "api", "--method", "GET", f"repos/{repo}/actions/workflows/quality.yml/runs",
-        "-f", "branch=master", "-f", f"head_sha={sha}", "-f", "per_page=100",
-    ])
-    return json.loads(data)["workflow_runs"]
+        "-f", "per_page=100",
+    ]
+    # GitHub's branch/SHA search index can lag behind the workflow's own run history.
+    recent = json.loads(subprocess.check_output(command))["workflow_runs"]
+    if any(matches(run, repo, sha) for run in recent):
+        return recent
+    older = subprocess.check_output([*command, "-f", "branch=master", "-f", f"head_sha={sha}"])
+    return json.loads(older)["workflow_runs"]
 
 
 def require_success(run):
