@@ -41,4 +41,4 @@ Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被�
 
 安装依赖和 Chromium 后，可在根目录执行 `pnpm run verify:failures`。该命令在临时 Git 仓库中离线安装依赖，验证工具版本、锁文件、模板、类型、样式、测试、构建预算及暂存区的错误会触发预期结果。CI 会在正常检查通过后执行同一组验收。
 
-此次升级的验证范围、平台设置和遗留项见[工程基线](docs/engineering-baseline.md)。
+依赖安装策略、样式升级的回归范围和合并检查见[工程维护说明](docs/engineering-baseline.md)。
