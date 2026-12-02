@@ -7,7 +7,7 @@ import { GameService } from '../core/services/game.service';
   standalone: false,
   selector: 'mswp-game',
   templateUrl: './game.component.html',
-  styleUrls: ['./game.component.scss']
+  styleUrls: ['./game.component.scss'],
 })
 export class GameComponent {
   gameConfig?: GameConfig;
@@ -17,6 +17,8 @@ export class GameComponent {
 
   startGameWith(config: GameConfig): void {
     this.position = 'game';
-    this.gameService.start(config).subscribe(acceptedConfig => (this.gameConfig = acceptedConfig));
+    this.gameService
+      .start(config)
+      .subscribe((acceptedConfig) => (this.gameConfig = acceptedConfig));
   }
 }

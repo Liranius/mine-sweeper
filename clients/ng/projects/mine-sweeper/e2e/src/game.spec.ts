@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('starts an easy game and cycles a cell through its marks', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto('/');

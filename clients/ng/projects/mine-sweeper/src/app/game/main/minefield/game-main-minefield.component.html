@@ -3,7 +3,12 @@
     @for (column of board.results; track $index; let x = $index) {
       <div class="d-flex flex-column">
         @for (cell of column; track $index; let y = $index) {
-          <mswp-game-main-minefield-cell [x]="x" [y]="y" [data]="cell" (reveal)="revealCell($event)"></mswp-game-main-minefield-cell>
+          <mswp-game-main-minefield-cell
+            [x]="x"
+            [y]="y"
+            [data]="cell"
+            (reveal)="revealCell($event)"
+          ></mswp-game-main-minefield-cell>
         }
       </div>
     }

@@ -10,7 +10,7 @@ describe('HomeComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GameModule]
+      imports: [GameModule],
     }).compileComponents();
   });
 

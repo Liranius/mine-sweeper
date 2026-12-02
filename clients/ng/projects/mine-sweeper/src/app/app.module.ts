@@ -13,6 +13,6 @@ import { GameModule } from './game/game.module';
   declarations: [AppComponent],
   imports: [BrowserModule, AppRoutingModule, CoreModule, GameModule, SharedModule],
   providers: [provideHttpClient()],
-  bootstrap: [AppComponent]
+  bootstrap: [AppComponent],
 })
 export class AppModule {}

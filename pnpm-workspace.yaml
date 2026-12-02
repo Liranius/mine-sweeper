@@ -1,0 +1,25 @@
+packages:
+  - clients/ng
+engineStrict: true
+strictPeerDependencies: true
+saveExact: true
+overrides:
+  '@oxc-parser/binding-wasm32-wasi@0.158.0>@napi-rs/wasm-runtime': 1.2.5
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
+  lefthook: false
+minimumReleaseAgeExclude:
+  - '@angular/common@22.3.2'
+  - '@angular/compiler-cli@22.3.2'
+  - '@angular/compiler@22.3.2'
+  - '@angular/core@22.3.2'
+  - '@angular/forms@22.3.2'
+  - '@angular/language-service@22.3.2'
+  - '@angular/platform-browser@22.3.2'
+  - '@angular/router@22.3.2'
+  - '@playwright/test@1.65.2'
+  - playwright-core@1.65.2
+  - playwright@1.65.2

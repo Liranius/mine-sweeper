@@ -7,6 +7,6 @@ const routes: Routes = [{ path: '', component: GameComponent }];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
 export class AppRoutingModule {}

@@ -6,12 +6,14 @@ import { LoginComponent } from './components/login/login.component';
 
 @NgModule({
   declarations: [LoginComponent],
-  imports: [SharedModule]
+  imports: [SharedModule],
 })
 export class CoreModule {
   constructor(@Optional() @SkipSelf() parentModule?: CoreModule) {
     if (parentModule) {
-      throw new Error('[Core Module] CoreModule is already loaded. Import it in the AppModule only');
+      throw new Error(
+        '[Core Module] CoreModule is already loaded. Import it in the AppModule only',
+      );
     }
   }
 }

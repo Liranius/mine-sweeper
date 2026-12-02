@@ -1,22 +1,35 @@
 import { Injectable } from '@angular/core';
 import { of, Observable } from 'rxjs';
 
-import { CellAction, CellOperation, CellResult, CellState } from '../../../../../../shared/models/cell';
-import { isPresetLevel, CellOperationResult, GameConfig, GameResult, PresetLevel } from '../../../../../../shared/models/game';
+import {
+  CellAction,
+  CellOperation,
+  CellResult,
+  CellState,
+} from '../../../../../../shared/models/cell';
+import {
+  isPresetLevel,
+  CellOperationResult,
+  GameConfig,
+  GameResult,
+  PresetLevel,
+} from '../../../../../../shared/models/game';
 import { Minefield } from '../../../../../../shared/models/minefield';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class GameService {
   static readonly Preset: { [P in PresetLevel]: GameConfig } = {
     easy: { width: 9, height: 9, mineCount: 10 },
     normal: { width: 16, height: 16, mineCount: 40 },
-    hard: { width: 30, height: 16, mineCount: 99 }
+    hard: { width: 30, height: 16, mineCount: 99 },
   };
 
   private result?: GameResult;
-  private readonly gameEndedError = new Error('[Game Service] Game is ended. No more operation accepted.');
+  private readonly gameEndedError = new Error(
+    '[Game Service] Game is ended. No more operation accepted.',
+  );
   private minefield?: Minefield;
 
   operateCell(action: CellAction): Observable<CellOperationResult> {
@@ -28,7 +41,10 @@ export class GameService {
       throw this.gameEndedError;
     }
 
-    return of({ cells: this.operateCellImpl(this.minefield, action), result: this.result ? this.result : undefined });
+    return of({
+      cells: this.operateCellImpl(this.minefield, action),
+      result: this.result ? this.result : undefined,
+    });
   }
 
   start(arg: PresetLevel | GameConfig): Observable<GameConfig> {
@@ -58,8 +74,8 @@ export class GameService {
         cellResults.push({
           position: target.position,
           data: {
-            state: target.state
-          }
+            state: target.state,
+          },
         });
         break;
       }
@@ -72,8 +88,8 @@ export class GameService {
         cellResults.push({
           position: target.position,
           data: {
-            state: target.state
-          }
+            state: target.state,
+          },
         });
         break;
       }
@@ -86,8 +102,8 @@ export class GameService {
         cellResults.push({
           position: target.position,
           data: {
-            state: target.state
-          }
+            state: target.state,
+          },
         });
         break;
       }
@@ -104,47 +120,62 @@ export class GameService {
             position: target.position,
             data: {
               state: target.state,
-              result: -1
-            }
+              result: -1,
+            },
           });
           this.minefield!.cells.reduce((pre, cur) => pre.concat(cur))
-            .filter(cell => cell !== target)
-            .filter(cell => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged)
-            .map(cell => this.operateCellImpl(minefield, { position: cell.position, operation: CellOperation.Reveal }))
-            .forEach(results => cellResults.push(...results));
+            .filter((cell) => cell !== target)
+            .filter((cell) => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged)
+            .map((cell) =>
+              this.operateCellImpl(minefield, {
+                position: cell.position,
+                operation: CellOperation.Reveal,
+              }),
+            )
+            .forEach((results) => cellResults.push(...results));
           break;
         }
 
         const neighbors = minefield.getNeighborCells(target);
-        const result = neighbors.filter(cell => !!cell.mine).length;
+        const result = neighbors.filter((cell) => !!cell.mine).length;
 
         cellResults.push({
           position: target.position,
           data: {
             state: target.state,
-            result
-          }
+            result,
+          },
         });
 
         if (!result) {
           neighbors
-            .map(cell => this.operateCellImpl(minefield, { position: cell.position, operation: CellOperation.Reveal }))
-            .forEach(results => cellResults.push(...results));
+            .map((cell) =>
+              this.operateCellImpl(minefield, {
+                position: cell.position,
+                operation: CellOperation.Reveal,
+              }),
+            )
+            .forEach((results) => cellResults.push(...results));
         }
         break;
       }
       case CellOperation.RevealNeighbors: {
         const availableNeighbors = minefield
           .getNeighborCells(target)
-          .filter(cell => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged);
+          .filter((cell) => cell.state !== CellState.Revealed && cell.state !== CellState.Flagged);
 
         if (target.state !== CellState.Revealed || !availableNeighbors.length) {
           break;
         }
 
         availableNeighbors
-          .map(cell => this.operateCellImpl(minefield, { position: cell.position, operation: CellOperation.Reveal }))
-          .forEach(results => cellResults.push(...results));
+          .map((cell) =>
+            this.operateCellImpl(minefield, {
+              position: cell.position,
+              operation: CellOperation.Reveal,
+            }),
+          )
+          .forEach((results) => cellResults.push(...results));
         break;
       }
       default:
@@ -152,7 +183,9 @@ export class GameService {
     }
 
     if (
-      !minefield.cells.reduce((pre, cur) => pre.concat(cur)).filter(cell => cell.state === CellState.Unrevealed).length &&
+      !minefield.cells
+        .reduce((pre, cur) => pre.concat(cur))
+        .filter((cell) => cell.state === CellState.Unrevealed).length &&
       this.result !== GameResult.Lose
     ) {
       this.end(GameResult.Win);

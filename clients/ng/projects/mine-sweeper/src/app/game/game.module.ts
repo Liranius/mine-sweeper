@@ -9,7 +9,13 @@ import { GameMainMinefieldCellComponent } from './main/minefield/cell/game-main-
 import { GameMainMinefieldComponent } from './main/minefield/game-main-minefield.component';
 
 @NgModule({
-  declarations: [GameComponent, HomeComponent, GameMainComponent, GameMainMinefieldComponent, GameMainMinefieldCellComponent],
-  imports: [SharedModule]
+  declarations: [
+    GameComponent,
+    HomeComponent,
+    GameMainComponent,
+    GameMainMinefieldComponent,
+    GameMainMinefieldCellComponent,
+  ],
+  imports: [SharedModule],
 })
 export class GameModule {}

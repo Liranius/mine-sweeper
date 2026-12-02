@@ -1,9 +1,6 @@
 module.exports = {
   extends: ['stylelint-config-prettier'],
-  plugins: [
-    'stylelint-scss',
-    'stylelint-order'
-  ],
+  plugins: ['stylelint-scss', 'stylelint-order'],
   rules: {
     // Possible errors
     'color-no-invalid-hex': true,
@@ -18,8 +15,8 @@ module.exports = {
     'selector-pseudo-element-no-unknown': [
       true,
       {
-        ignorePseudoElements: ['ng-deep']
-      }
+        ignorePseudoElements: ['ng-deep'],
+      },
     ],
     'media-feature-name-no-unknown': true,
     'comment-no-empty': true,
@@ -39,10 +36,10 @@ module.exports = {
     'declaration-no-important': true,
     'declaration-property-unit-blacklist': {},
     'declaration-property-unit-whitelist': {
-      'font-size': ['px', 'rem', 'vmin']
+      'font-size': ['px', 'rem', 'vmin'],
     },
     'declaration-property-value-whitelist': {
-      'float': ['none']
+      float: ['none'],
     },
     'selector-max-compound-selectors': 4,
     'selector-max-empty-lines': 0,
@@ -76,8 +73,8 @@ module.exports = {
     'value-keyword-case': [
       'lower',
       {
-        ignoreProperties: ['family']
-      }
+        ignoreProperties: ['family'],
+      },
     ],
     'value-list-comma-space-after': 'always-single-line',
     'value-list-comma-space-before': 'never',
@@ -89,7 +86,7 @@ module.exports = {
     'declaration-empty-line-before': 'never',
     'declaration-block-single-line-max-declarations': 1,
     'declaration-property-value-blacklist': {
-      '/^border/': ['none']
+      '/^border/': ['none'],
     },
     'block-closing-brace-empty-line-before': 'never',
     'block-closing-brace-newline-before': 'always',
@@ -113,8 +110,8 @@ module.exports = {
     'rule-empty-line-before': [
       'always',
       {
-        ignore: ['after-comment', 'first-nested']
-      }
+        ignore: ['after-comment', 'first-nested'],
+      },
     ],
     'media-feature-colon-space-after': 'always',
     'media-feature-colon-space-before': 'never',
@@ -127,30 +124,30 @@ module.exports = {
       {
         ignore: ['after-comment', 'blockless-after-same-name-blockless'],
         except: ['first-nested'],
-        ignoreAtRules: ['else']
-      }
+        ignoreAtRules: ['else'],
+      },
     ],
     'at-rule-name-space-after': 'always',
     'at-rule-semicolon-space-before': 'never',
     'comment-empty-line-before': [
       'always',
       {
-        except: ['first-nested']
-      }
+        except: ['first-nested'],
+      },
     ],
     'comment-whitespace-inside': 'always',
     indentation: 2,
     'max-empty-lines': [
       1,
       {
-        ignore: ['comments']
-      }
+        ignore: ['comments'],
+      },
     ],
     'no-eol-whitespace': [
       true,
       {
-        ignore: ['empty-lines']
-      }
+        ignore: ['empty-lines'],
+      },
     ],
 
     // Sass rules
@@ -172,8 +169,8 @@ module.exports = {
     'scss/dollar-variable-empty-line-before': [
       'always',
       {
-        except: ['after-comment', 'after-dollar-variable', 'first-nested']
-      }
+        except: ['after-comment', 'after-dollar-variable', 'first-nested'],
+      },
     ],
     'scss/dollar-variable-no-missing-interpolation': true,
     'scss/dollar-variable-pattern': '^_?[a-z]+[\\w-]*$',
@@ -195,39 +192,114 @@ module.exports = {
       'declarations',
       {
         type: 'at-rule',
-        hasBlock: false
+        hasBlock: false,
       },
       'rules',
       {
         type: 'at-rule',
-        hasBlock: true
-      }
+        hasBlock: true,
+      },
     ],
     'order/properties-order': [
       [
         'content',
-        'position', 'top', 'right', 'bottom', 'left',
-        'display', 'flex-flow', 'flex-direction', 'flex-wrap', 'justify-content', 'align-content', 'align-items',
-        'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-self', 'order',
-        'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
-        'outline', 'outline-width', 'outline-style', 'outline-color', 'outline-offset',
-        'box-shadow', 'box-sizing',
-        'border-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius', 'border-top-left-radius',
-        'border', 'border-width', 'border-style', 'border-color',
-        'border-top', 'border-top-width', 'border-top-style', 'border-top-color',
-        'border-right', 'border-right-width', 'border-right-style', 'border-right-color',
-        'border-bottom', 'border-bottom-width', 'border-bottom-style', 'border-bottom-color',
-        'border-left', 'border-left-width', 'border-left-style', 'border-left-color',
-        'border-image', 'border-image-source', 'border-image-slice', 'border-image-width', 'border-image-outset', 'border-image-repeat',
-        'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
-        'max-width', 'max-height', 'min-width', 'min-height', 'width', 'height',
-        'background', 'background-attachment', 'background-clip', 'background-origin', 'background-size', 'background-color', 'background-image', 'background-position', 'background-repeat',
-        'table-layout', 'border-collapse', 'border-spacing', 'caption-side', 'empty-cells',
-        'font', 'font-style', 'font-variant', 'font-weight', 'font-size', 'line-height', 'font-family'
+        'position',
+        'top',
+        'right',
+        'bottom',
+        'left',
+        'display',
+        'flex-flow',
+        'flex-direction',
+        'flex-wrap',
+        'justify-content',
+        'align-content',
+        'align-items',
+        'flex',
+        'flex-grow',
+        'flex-shrink',
+        'flex-basis',
+        'align-self',
+        'order',
+        'margin',
+        'margin-top',
+        'margin-right',
+        'margin-bottom',
+        'margin-left',
+        'outline',
+        'outline-width',
+        'outline-style',
+        'outline-color',
+        'outline-offset',
+        'box-shadow',
+        'box-sizing',
+        'border-radius',
+        'border-top-right-radius',
+        'border-bottom-right-radius',
+        'border-bottom-left-radius',
+        'border-top-left-radius',
+        'border',
+        'border-width',
+        'border-style',
+        'border-color',
+        'border-top',
+        'border-top-width',
+        'border-top-style',
+        'border-top-color',
+        'border-right',
+        'border-right-width',
+        'border-right-style',
+        'border-right-color',
+        'border-bottom',
+        'border-bottom-width',
+        'border-bottom-style',
+        'border-bottom-color',
+        'border-left',
+        'border-left-width',
+        'border-left-style',
+        'border-left-color',
+        'border-image',
+        'border-image-source',
+        'border-image-slice',
+        'border-image-width',
+        'border-image-outset',
+        'border-image-repeat',
+        'padding',
+        'padding-top',
+        'padding-right',
+        'padding-bottom',
+        'padding-left',
+        'max-width',
+        'max-height',
+        'min-width',
+        'min-height',
+        'width',
+        'height',
+        'background',
+        'background-attachment',
+        'background-clip',
+        'background-origin',
+        'background-size',
+        'background-color',
+        'background-image',
+        'background-position',
+        'background-repeat',
+        'table-layout',
+        'border-collapse',
+        'border-spacing',
+        'caption-side',
+        'empty-cells',
+        'font',
+        'font-style',
+        'font-variant',
+        'font-weight',
+        'font-size',
+        'line-height',
+        'font-family',
       ],
       {
-        unspecified: 'bottom'
-      }
-    ]
-  }
+        unspecified: 'bottom',
+      },
+    ],
+  },
 };

@@ -3,7 +3,7 @@ import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 
 @Pipe({
   standalone: false,
-  name: 'safeStyle'
+  name: 'safeStyle',
 })
 export class SafeStylePipe implements PipeTransform {
   constructor(private readonly domSanitizer: DomSanitizer) {}

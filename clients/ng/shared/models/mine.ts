@@ -3,7 +3,7 @@ import { Cell } from './cell';
 export enum MineState {
   Unrevealed,
   Flagged,
-  Exploded
+  Exploded,
 }
 
 export class Mine {

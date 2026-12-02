@@ -11,6 +11,6 @@ const MODULES = [CommonModule, FormsModule];
 @NgModule({
   imports: [...MODULES],
   declarations: [...COMPONENTS, ...DIRECTIVES, ...PIPES],
-  exports: [...MODULES, ...COMPONENTS, ...DIRECTIVES, ...PIPES]
+  exports: [...MODULES, ...COMPONENTS, ...DIRECTIVES, ...PIPES],
 })
 export class SharedModule {}

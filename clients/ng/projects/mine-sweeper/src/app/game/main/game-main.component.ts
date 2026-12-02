@@ -7,7 +7,7 @@ import { GameConfig } from '../../../../../../shared/models/game';
   selector: 'mswp-game-main',
   templateUrl: './game-main.component.html',
   styleUrls: ['./game-main.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMainComponent {
   @Input() readonly config?: GameConfig;

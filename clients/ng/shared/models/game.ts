@@ -17,7 +17,7 @@ export function isPresetLevel(arg: unknown): arg is PresetLevel {
 
 export enum GameResult {
   Win = 'Win',
-  Lose = 'Lose'
+  Lose = 'Lose',
 }
 
 export interface CellOperationResult {

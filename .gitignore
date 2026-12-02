@@ -50,4 +50,5 @@ Thumbs.db
 /clients/ng/.angular/
 /clients/ng/test-results/
 /clients/ng/playwright-report/
+.pnpm-store/
 /.husky/_/

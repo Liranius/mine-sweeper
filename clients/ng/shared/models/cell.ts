@@ -5,7 +5,7 @@ export enum CellState {
   Unrevealed,
   Marked,
   Flagged,
-  Revealed
+  Revealed,
 }
 
 export enum CellOperation {
@@ -13,7 +13,7 @@ export enum CellOperation {
   Mark,
   Flag,
   Reveal,
-  RevealNeighbors
+  RevealNeighbors,
 }
 
 export interface CellAction {

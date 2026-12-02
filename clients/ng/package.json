@@ -1,11 +1,7 @@
 {
   "name": "ng",
   "version": "0.0.0",
-  "engines": {
-    "node": "24.22.2",
-    "npm": "11.19.1"
-  },
-  "packageManager": "npm@11.19.1",
+  "private": true,
   "scripts": {
     "check:env": "node scripts/check-env.js",
     "ng": "ng",
@@ -16,17 +12,14 @@
     "test": "ng test",
     "test:ci": "ng test --watch=false --headless",
     "typecheck": "ngc --noEmit -p projects/mine-sweeper/tsconfig.app.json && tsc --noEmit -p projects/mine-sweeper/tsconfig.spec.json && tsc --noEmit -p projects/mine-sweeper/e2e",
-    "format": "prettier --write \"{shared,projects}/**/*.{ts,html,scss}\"",
-    "format:check": "prettier --check \"{shared,projects}/**/*.{ts,html,scss}\"",
+    "format": "pnpm -w run format",
+    "format:check": "pnpm -w run format:check",
     "lint": "ng lint && stylelint \"projects/**/*.scss\"",
-    "check": "npm run check:env && npm run format:check && npm run lint && npm run typecheck && npm run test:ci && npm run build:prod",
-    "e2e": "npm run build:prod && npm run e2e:dist",
+    "check": "pnpm run check:env && pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:ci && pnpm run build:prod",
+    "e2e": "pnpm run build:prod && pnpm run e2e:dist",
     "e2e:dist": "playwright test --config projects/mine-sweeper/e2e/playwright.config.ts",
-    "check:ci": "npm run check && npm run e2e:dist",
-    "prepare": "cd ../.. && husky",
-    "lint:staged": "lint-staged"
+    "check:ci": "pnpm run check && pnpm run e2e:dist"
   },
-  "private": true,
   "dependencies": {
     "@angular/common": "22.3.2",
     "@angular/compiler": "22.3.2",
@@ -50,10 +43,8 @@
     "@vitest/browser-playwright": "5.1.2",
     "angular-eslint": "22.8.0",
     "eslint": "10.16.0",
-    "husky": "9.1.7",
-    "lint-staged": "17.6.3",
     "playwright": "1.65.2",
-    "prettier": "3.10.1",
+    "postcss": "8.5.34",
     "serve-static": "2.2.1",
     "stylelint": "13.3.2",
     "stylelint-config-prettier": "8.0.1",
@@ -68,11 +59,11 @@
       "name": "node",
       "version": "24.22.2",
       "onFail": "error"
-    },
-    "packageManager": {
-      "name": "npm",
-      "version": "11.19.1",
-      "onFail": "error"
     }
-  }
+  },
+  "engines": {
+    "node": "24.22.2",
+    "pnpm": "12.4.2"
+  },
+  "packageManager": "pnpm@12.4.2"
 }

@@ -7,13 +7,13 @@ import { GameService } from '../../core/services/game.service';
   standalone: false,
   selector: 'mswp-home',
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss']
+  styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent {
   customConfig: GameConfig = {
     width: 9,
     height: 9,
-    mineCount: 10
+    mineCount: 10,
   };
   isSettingCustomGame = false;
   @Output() readonly gameStart = new EventEmitter<GameConfig>();
@@ -25,7 +25,7 @@ export class HomeComponent {
   }
 
   startNewGame(config: PresetLevel | GameConfig): void {
-    this.gameService.start(config).subscribe(gameConfig => {
+    this.gameService.start(config).subscribe((gameConfig) => {
       this.gameStart.emit(gameConfig);
       this.isSettingCustomGame = false;
     });

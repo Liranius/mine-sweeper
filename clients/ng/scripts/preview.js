@@ -8,7 +8,7 @@ async function startPreview(port) {
   await fs.promises.access(path.join(directory, 'index.html'));
   const serve = serveStatic(directory);
   const server = http.createServer((request, response) => {
-    serve(request, response, error => {
+    serve(request, response, (error) => {
       response.writeHead(error ? error.statusCode || 500 : 404);
       response.end();
     });
@@ -23,8 +23,8 @@ module.exports = { startPreview };
 
 if (require.main === module) {
   startPreview(Number(process.argv[2] ?? 4173))
-    .then(server => console.log(`http://127.0.0.1:${server.address().port}/`))
-    .catch(error => {
+    .then((server) => console.log(`http://127.0.0.1:${server.address().port}/`))
+    .catch((error) => {
       console.error(error.message);
       process.exitCode = 1;
     });

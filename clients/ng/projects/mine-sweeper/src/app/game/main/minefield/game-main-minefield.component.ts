@@ -9,7 +9,7 @@ import { GameService } from '../../../core/services/game.service';
   selector: 'mswp-game-main-minefield',
   templateUrl: './game-main-minefield.component.html',
   styleUrls: ['./game-main-minefield.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMainMinefieldComponent implements OnChanges {
   @Input() readonly config?: GameConfig;
@@ -27,7 +27,9 @@ export class GameMainMinefieldComponent implements OnChanges {
         ...config,
         results: new Array(config.width)
           .fill(null)
-          .map(() => new Array(config.height).fill(null).map(() => ({ state: CellState.Unrevealed })))
+          .map(() =>
+            new Array(config.height).fill(null).map(() => ({ state: CellState.Unrevealed })),
+          ),
       };
     }
   }
@@ -37,7 +39,7 @@ export class GameMainMinefieldComponent implements OnChanges {
       return;
     }
 
-    this.gameService.operateCell(action).subscribe(result => {
+    this.gameService.operateCell(action).subscribe((result) => {
       if (!this.minefieldConfig) {
         throw new Error('[GameMainMinefield Component] Minefield config is not correctly set.');
       }
@@ -45,8 +47,9 @@ export class GameMainMinefieldComponent implements OnChanges {
       if (result.result) {
         this.gameResult = result.result;
       }
-      result.cells.forEach(cellResult => {
-        this.minefieldConfig!.results[cellResult.position.x][cellResult.position.y] = cellResult.data;
+      result.cells.forEach((cellResult) => {
+        this.minefieldConfig!.results[cellResult.position.x][cellResult.position.y] =
+          cellResult.data;
       });
     });
   }

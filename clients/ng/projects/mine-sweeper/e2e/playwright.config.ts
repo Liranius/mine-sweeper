@@ -14,6 +14,6 @@ export default defineConfig({
     command: `node scripts/preview.js ${port}`,
     cwd: workspace,
     url: baseURL,
-    reuseExistingServer: false
-  }
+    reuseExistingServer: false,
+  },
 });

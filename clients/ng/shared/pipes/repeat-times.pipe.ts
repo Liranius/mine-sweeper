@@ -2,7 +2,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
   standalone: false,
-  name: 'repeatTimes'
+  name: 'repeatTimes',
 })
 export class RepeatTimesPipe implements PipeTransform {
   transform(value: number): Iterable<number> {
@@ -11,7 +11,7 @@ export class RepeatTimesPipe implements PipeTransform {
         for (let i = 0; i < value; i++) {
           yield i;
         }
-      }
+      },
     };
   }
 }

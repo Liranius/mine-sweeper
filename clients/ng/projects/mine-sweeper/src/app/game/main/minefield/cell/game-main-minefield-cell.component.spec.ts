@@ -8,7 +8,7 @@ describe('GameMainMinefieldCellComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [GameMainMinefieldCellComponent]
+      declarations: [GameMainMinefieldCellComponent],
     }).compileComponents();
   });
 

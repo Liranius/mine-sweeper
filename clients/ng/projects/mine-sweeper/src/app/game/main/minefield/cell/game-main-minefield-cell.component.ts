@@ -1,8 +1,21 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { timer, NEVER } from 'rxjs';
 import { take } from 'rxjs/operators';
 
-import { CellAction, CellOperation, CellResultData, CellState } from '../../../../../../../../shared/models/cell';
+import {
+  CellAction,
+  CellOperation,
+  CellResultData,
+  CellState,
+} from '../../../../../../../../shared/models/cell';
 import { Point2d } from '../../../../../../../../shared/models/point-2d';
 
 @Component({
@@ -10,7 +23,7 @@ import { Point2d } from '../../../../../../../../shared/models/point-2d';
   selector: 'mswp-game-main-minefield-cell',
   templateUrl: './game-main-minefield-cell.component.html',
   styleUrls: ['./game-main-minefield-cell.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMainMinefieldCellComponent implements OnChanges {
   content = '';
@@ -62,7 +75,10 @@ export class GameMainMinefieldCellComponent implements OnChanges {
     const { clientX, clientY } = event.targetTouches[0];
 
     if (
-      (clientX - rect.right > 0 || rect.left - clientX > 0 || clientY - rect.bottom > 0 || rect.top - clientY > 0) &&
+      (clientX - rect.right > 0 ||
+        rect.left - clientX > 0 ||
+        clientY - rect.bottom > 0 ||
+        rect.top - clientY > 0) &&
       !this.touchLongPressTimer.closed
     ) {
       this.touchLongPressTimer.unsubscribe();
@@ -130,7 +146,11 @@ export class GameMainMinefieldCellComponent implements OnChanges {
         break;
       }
       case 1: {
-        if (this.data.state === CellState.Revealed && this.data.result !== undefined && this.data.result > 0) {
+        if (
+          this.data.state === CellState.Revealed &&
+          this.data.result !== undefined &&
+          this.data.result > 0
+        ) {
           this.operateCellImpl(CellOperation.RevealNeighbors);
         }
         break;
@@ -152,12 +172,14 @@ export class GameMainMinefieldCellComponent implements OnChanges {
 
   private operateCellImpl(operation: CellOperation): void {
     if (!this.position) {
-      throw new Error(`[GameMainMinefieldCell Component] Cell position is not correctly set. x=${this.x}, y=${this.y}`);
+      throw new Error(
+        `[GameMainMinefieldCell Component] Cell position is not correctly set. x=${this.x}, y=${this.y}`,
+      );
     }
 
     this.reveal.emit({
       position: this.position,
-      operation
+      operation,
     });
   }
 }
