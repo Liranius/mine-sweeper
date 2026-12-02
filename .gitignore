@@ -44,4 +44,6 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
-/clients/ng/dist/mine-sweeper/
+/clients/ng/dist/
+/clients/ng/out-tsc/
+/clients/ng/coverage/

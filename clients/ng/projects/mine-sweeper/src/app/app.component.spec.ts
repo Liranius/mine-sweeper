@@ -23,10 +23,10 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('mine-sweeper');
   });
 
-  it('should render title', () => {
+  it('should render the router outlet for the game', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement;
-    expect(compiled.querySelector('.content span').textContent).toContain('mine-sweeper app is running!');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });

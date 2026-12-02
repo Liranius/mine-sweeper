@@ -1,13 +1,30 @@
 {
   "name": "ng",
   "version": "0.0.0",
+  "engines": {
+    "node": "12.22.12",
+    "npm": "6.14.16"
+  },
+  "packageManager": "npm@6.14.16",
   "scripts": {
+    "check:env": "node scripts/check-env.js",
+    "preinstall": "npm run check:env",
+    "prestart": "npm run check:env",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:prod": "ng build --prod",
+    "preview": "node scripts/preview.js",
     "test": "ng test",
-    "lint": "ng lint",
-    "e2e": "ng e2e"
+    "test:ci": "ng test --watch=false --browsers=ChromeHeadless --progress=false",
+    "typecheck": "tsc --noEmit -p projects/mine-sweeper/tsconfig.app.json && tsc --noEmit -p projects/mine-sweeper/tsconfig.spec.json && tsc --noEmit -p projects/mine-sweeper/e2e",
+    "format": "prettier --write \"{shared,projects}/**/*.{ts,html,scss}\"",
+    "format:check": "prettier --check \"{shared,projects}/**/*.{ts,html,scss}\"",
+    "lint": "ng lint && stylelint \"projects/**/*.scss\"",
+    "check": "npm run check:env && npm run format:check && npm run lint && npm run typecheck && npm run test:ci && npm run build:prod",
+    "e2e": "npm run build:prod && npm run e2e:dist",
+    "e2e:dist": "protractor projects/mine-sweeper/e2e/protractor.conf.js",
+    "check:ci": "npm run check && npm run e2e:dist"
   },
   "private": true,
   "dependencies": {
@@ -52,6 +69,7 @@
     "lint-staged": "^10.1.4",
     "prettier": "^2.0.4",
     "protractor": "~5.4.3",
+    "serve-static": "1.14.1",
     "stylelint": "^13.3.2",
     "stylelint-config-prettier": "^8.0.1",
     "stylelint-order": "^4.0.0",

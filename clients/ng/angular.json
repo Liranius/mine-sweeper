@@ -114,6 +114,7 @@
           "builder": "@angular-devkit/build-angular:protractor",
           "options": {
             "protractorConfig": "projects/mine-sweeper/e2e/protractor.conf.js",
+            "webdriverUpdate": false,
             "devServerTarget": "mine-sweeper:serve"
           },
           "configurations": {
@@ -126,7 +127,7 @@
     }
   },
   "cli": {
-    "analytics": "45e2abec-de23-4a07-a639-dd80a92e0545"
+    "analytics": false
   },
   "defaultProject": "mine-sweeper"
 }

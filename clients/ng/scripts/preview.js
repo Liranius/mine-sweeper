@@ -1,0 +1,31 @@
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const serveStatic = require('serve-static');
+
+async function startPreview(port) {
+  const directory = path.resolve(__dirname, '../dist/mine-sweeper');
+  await fs.promises.access(path.join(directory, 'index.html'));
+  const serve = serveStatic(directory);
+  const server = http.createServer((request, response) => {
+    serve(request, response, error => {
+      response.writeHead(error ? error.statusCode || 500 : 404);
+      response.end();
+    });
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+}
+
+module.exports = { startPreview };
+
+if (require.main === module) {
+  startPreview(4173)
+    .then(server => console.log(`http://127.0.0.1:${server.address().port}/`))
+    .catch(error => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
+}

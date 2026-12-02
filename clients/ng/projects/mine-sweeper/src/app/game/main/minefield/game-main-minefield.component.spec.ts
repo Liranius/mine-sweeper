@@ -1,5 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { GameModule } from '../../game.module';
+
 import { GameMainMinefieldComponent } from './game-main-minefield.component';
 
 describe('GameMainMinefieldComponent', () => {
@@ -8,7 +10,7 @@ describe('GameMainMinefieldComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [GameMainMinefieldComponent]
+      imports: [GameModule]
     }).compileComponents();
   }));
 

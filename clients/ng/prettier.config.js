@@ -2,6 +2,6 @@ module.exports = {
   printWidth: 140,
   singleQuote: true,
   arrowParens: 'avoid',
-  endOfLine: 'crlf',
+  endOfLine: 'lf',
   trailingComma: 'none'
 };

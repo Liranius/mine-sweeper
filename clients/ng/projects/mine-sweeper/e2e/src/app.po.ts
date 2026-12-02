@@ -5,7 +5,11 @@ export class AppPage {
     return browser.get(browser.baseUrl) as Promise<unknown>;
   }
 
-  getTitleText(): Promise<string> {
-    return element(by.css('mswp-root .content span')).getText() as Promise<string>;
+  async startEasyGame(): Promise<void> {
+    await element(by.buttonText('Easy')).click();
+  }
+
+  async countCells(): Promise<number> {
+    return element.all(by.css('mswp-game-main-minefield-cell button')).count();
   }
 }
