@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +14,20 @@ SUCCESS = dict(
 
 
 class FindQualityRunTests(unittest.TestCase):
+    def test_finds_current_build_before_github_indexes_its_branch(self):
+        def api(args):
+            runs = [] if "branch=master" in args else [SUCCESS]
+            return json.dumps({"workflow_runs": runs})
+
+        with patch("find_quality_run.subprocess.check_output", side_effect=api), \
+             patch("find_quality_run.sleep", side_effect=AssertionError("Build already visible")):
+            self.assertEqual(wait_for_quality(REPO, SHA), SUCCESS)
+
+    def test_searches_for_an_older_commit_outside_the_recent_runs(self):
+        pages = [dict(workflow_runs=[dict(SUCCESS, head_sha="b" * 64)]), dict(workflow_runs=[SUCCESS])]
+        with patch("find_quality_run.subprocess.check_output", side_effect=map(json.dumps, pages)):
+            self.assertEqual(wait_for_quality(REPO, SHA), SUCCESS)
+
     def test_waits_for_matching_build_to_appear_and_finish(self):
         unrelated = [
             dict(SUCCESS, **change) for change in (
