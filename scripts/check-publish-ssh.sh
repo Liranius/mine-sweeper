@@ -20,9 +20,11 @@ DEPLOY_SSH_KEY=$(cat "$work/client")
 DEPLOY_KNOWN_HOSTS="[$DEPLOY_HOST]:$DEPLOY_PORT $(cat "$work/host.pub")"
 export DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
 mkdir "$DEPLOY_ROOT"
+printf -v receiver 'bash %q --ssh %q' "$PWD/scripts/publish-release.sh" "$DEPLOY_ROOT"
+printf 'restrict,command="%s" %s\n' "$receiver" "$(cat "$work/client.pub")" > "$work/authorized_keys"
 
 /usr/sbin/sshd -D -e -f /dev/null -h "$work/host" -p "$DEPLOY_PORT" \
-  -o "ListenAddress=$DEPLOY_HOST" -o "AuthorizedKeysFile=$work/client.pub" \
+  -o "ListenAddress=$DEPLOY_HOST" -o "AuthorizedKeysFile=$work/authorized_keys" \
   -o "AllowUsers=$DEPLOY_USER" -o AuthenticationMethods=publickey \
   -o "PidFile=$work/sshd.pid" >"$work/sshd.log" 2>&1 &
 sshd_pid=$!

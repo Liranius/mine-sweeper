@@ -33,7 +33,7 @@ pnpm --filter ng start
 
 打开 **Actions → Release → Run workflow**，选择 `master`。Release 会等待所选提交的 **Frontend quality** 通过，下载该次构建的静态文件，打包并通过临时 SSH 服务演练发布。质量检查失败会终止发布。构建产物保留 7 天，过期后可在 `master` 对当前提交重新运行 Frontend quality。[发布工作流](.github/workflows/release.yml)
 
-勾选 **dry_run** 可以在配置服务器前验证发布流程，并从该次运行的 **Artifacts** 下载包含 `minesweeper.tar.gz` 的发布包。保持未勾选时，Release 会把同一个包通过 SSH 发布到生产服务器。
+勾选 **dry_run** 可以演练并从 **Artifacts** 下载包含 `minesweeper.tar.gz` 的发布包。正式上线时保持未勾选。Release 会把同一个包传到生产服务器，然后从公网检查入口跳转，并逐文件比对页面、脚本、安装清单和 Service Worker。公网验收通过后，生产发布才会成功。[线上扫雷](https://www.example.com/minesweeper/)
 
 首次使用时，在仓库 **Settings → Environments** 创建 `production`，将允许部署的分支设为 `master`，填写以下配置。
 
@@ -41,15 +41,20 @@ pnpm --filter ng start
 | -------- | ---------------------------- | ------------------------------------------------------------------------------ |
 | Variable | `DEPLOY_HOST`、`DEPLOY_USER` | GitHub 托管 runner 可访问的 SSH 主机名及发布账号                               |
 | Variable | `DEPLOY_PORT`                | SSH 端口，默认 `22`                                                            |
-| Variable | `DEPLOY_ROOT`                | 服务器上存放版本的专用绝对路径，默认 `/srv/example-game`                        |
 | Secret   | `DEPLOY_SSH_KEY`             | 支持非交互登录的专用 SSH 私钥。将对应公钥加入发布账号的 `authorized_keys`      |
 | Secret   | `DEPLOY_KNOWN_HOSTS`         | 经服务器管理员核实的 OpenSSH 主机公钥记录。非默认端口使用 `[主机名]:端口` 格式 |
 
-服务器使用 Linux、Bash、GNU tar、GNU coreutils 和 `flock`。预先建立 `DEPLOY_ROOT` 并给发布账号写权限、给 Web 服务读取和遍历权限。将 HTTPS 站点的 `/minesweeper/` 映射到 `DEPLOY_ROOT/current/`。例如，站点根目录为 `/var/www/example-site` 且入口尚未创建时，可运行 `ln -sT /srv/example-game/current /var/www/example-site/minesweeper`。已有手工部署的站点可以先发布首个版本，再切换 Web 服务的目录映射。
+首次接入现有服务器时，在本机 PowerShell 7 运行下列命令。三个参数分别取自 example-site 的生产 SSH 管理入口、已验证的 known_hosts 文件和 HTTPS 虚拟主机已包含的 example-site 配置路径。管理员在 SSH 终端内完成登录。脚本会创建 `game-publisher` 专用账号，公钥只允许执行扫雷发布命令，并在同一个 HTTPS 虚拟主机接入 `/minesweeper/`。[初始化脚本](deploy/initialize.ps1) · [Nginx 路由](deploy/minesweeper.nginx.conf)
+
+```powershell
+./deploy/initialize.ps1 -AdminTarget $adminTarget -KnownHosts $knownHosts -NginxAnchor $nginxSnippet
+```
+
+将 `DEPLOY_USER` 设为 `game-publisher`。Windows 上的专用密钥位于当前用户的 `%LOCALAPPDATA%\game-publisher\id_ed25519`，仅用于此仓库的 `production` 环境。
 
 默认手动发布。在 **Settings → Secrets and variables → Actions → Variables** 将**仓库变量** `DEPLOY_ON_PUSH` 设为 `true` 后，每次推送到 `master` 的 Frontend quality 成功完成时，Release 会自动发布该次运行的产物。
 
-每次发布先在临时目录解压，再原子切换 `current`。传输或校验失败时，线上继续使用原版本。发布记录中的版本目录保存在 `DEPLOY_ROOT/releases/`，可按服务器保留策略清理已停用的版本。
+每次发布先在临时目录解压，再原子切换 `/srv/example-game/current`。传输或解包失败会保留上一个版本。已发布的版本位于 `/srv/example-game/releases/`。
 
 ## 开发与验证
 
