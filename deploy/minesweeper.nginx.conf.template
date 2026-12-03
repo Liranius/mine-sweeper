@@ -1,9 +1,9 @@
-# Include in the www.example.com HTTPS server.
+# Include in the @SITE_HOST@ HTTPS server.
 location = /minesweeper {
     return 308 /minesweeper/$is_args$args;
 }
 location ^~ /minesweeper/ {
-    alias /srv/example-game/current/;
+    alias @RELEASE_ROOT@/current/;
     index index.html;
     autoindex off;
     types {

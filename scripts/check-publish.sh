@@ -8,7 +8,8 @@ publish() {
   bash scripts/publish-release.sh "$root" "$1" "$2" "$sha"
 }
 
-publish 1 1 < "$archive"
+output=$(publish 1 1 < "$archive")
+[[ $output == "Published $sha" ]]
 first=$(readlink "$root/current")
 diff -qr clients/ng/dist/mine-sweeper "$root/current/"
 

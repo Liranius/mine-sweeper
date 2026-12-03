@@ -52,3 +52,13 @@ Thumbs.db
 /clients/ng/playwright-report/
 .pnpm-store/
 /.husky/_/
+/deploy/*.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+id_ed25519
+id_rsa

@@ -69,6 +69,23 @@ function checkTypes(file) {
   });
 }
 
+function checkPrivacy() {
+  const before = git('rev-parse', 'HEAD').trim();
+  const probe = 'DEPLOY_' + 'HOST=private-fixture.invalid';
+  write('privacy.txt', probe + '\n');
+  git('add', '--', 'privacy.txt');
+  git('commit', '-q', '-m', 'Temporary fixture');
+  git('rm', '-q', 'privacy.txt');
+  git('commit', '-q', '-m', 'Remove fixture');
+  env.PRIVACY_BASE = before;
+  try {
+    run('node scripts/check-privacy.mjs --ci', ['Privacy check failed', 'deployment setting']);
+  } finally {
+    delete env.PRIVACY_BASE;
+  }
+  run('node scripts/check-privacy.mjs --ci');
+}
+
 function checkHooks() {
   const oldPath = client + 'shared/probe.ts';
   const newPath = client + 'shared/renamed-probe.ts';
@@ -76,6 +93,15 @@ function checkHooks() {
   git('add', '--', oldPath);
   git('commit', '--quiet', '-m', 'Add a probe in the fixture');
   run('pnpm run hooks:install');
+  const fake = '-----BEGIN ' + 'PRIVATE KEY-----';
+  write('private.txt', fake);
+  git('add', 'private.txt');
+  write('private.txt', 'clean working copy');
+  run('git hook run pre-commit', ['Privacy check failed', 'private key']);
+  git('rm', '-f', 'private.txt');
+  write('message.txt', fake);
+  run('git hook run commit-msg -- message.txt', ['Privacy check failed', 'commit message']);
+  rmSync(join(sandbox, 'message.txt'));
   git('mv', oldPath, newPath);
   write(newPath, 'export const count=2;\n');
   git('add', '--', newPath);
@@ -115,6 +141,7 @@ try {
     copyFileSync(from, join(sandbox, name));
   }
   chmodSync(join(sandbox, '.githooks/pre-commit'), 0o755);
+  chmodSync(join(sandbox, '.githooks/commit-msg'), 0o755);
   git('init', '-q');
   git('config', '--local', 'core.hooksPath', '.git/empty-hooks');
   git('config', '--local', 'user.name', 'Baseline fixture');
@@ -218,6 +245,7 @@ try {
   run('pnpm --filter ng run test:ci');
   run('pnpm --filter ng run build:prod');
   assert.equal(git('diff', '--name-only').trim(), '');
+  checkPrivacy();
   checkHooks();
   console.log('All failure and recovery checks passed.');
 } finally {
