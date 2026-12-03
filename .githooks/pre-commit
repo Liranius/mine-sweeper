@@ -1,2 +1,3 @@
 #!/bin/sh
+node scripts/check-privacy.mjs --staged || exit 1
 exec pnpm exec lefthook run pre-commit --no-auto-install

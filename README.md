@@ -37,28 +37,30 @@ pnpm --filter ng start
 
 打开 **Actions → Release → Run workflow**，选择 `master`。Release 会等待所选提交的 **Frontend quality** 通过，下载该次构建的静态文件，打包并通过临时 SSH 服务演练发布。质量检查失败会终止发布。构建产物保留 7 天，过期后可在 `master` 对当前提交重新运行 Frontend quality。[发布工作流](.github/workflows/release.yml)
 
-勾选 **dry_run** 可以演练并从 **Artifacts** 下载包含 `minesweeper.tar.gz` 的发布包。正式上线时保持未勾选。Release 会把同一个包传到生产服务器，然后从公网检查入口跳转，并逐文件比对页面、脚本、安装清单和 Service Worker。公网验收通过后，生产发布才会成功。[线上扫雷](https://www.example.com/minesweeper/)
+勾选 **dry_run** 可以演练并从 **Artifacts** 下载包含 `minesweeper.tar.gz` 的发布包。正式上线时保持未勾选。Release 会把同一个包传到生产服务器，然后从公网检查入口跳转，并逐文件比对页面、脚本、安装清单和 Service Worker。公网验收通过后，生产发布才会成功。[线上扫雷](https://www.liranius.com/minesweeper/)
 
-首次使用时，在仓库 **Settings → Environments** 创建 `production`，将允许部署的分支设为 `master`，填写以下配置。
+首次使用时，将仓库变量 `PUBLIC_SITE_URL` 设为公开入口，例如 `https://www.example.com/minesweeper/`。发布前会检查 HTTPS 地址和路径。在仓库 **Settings → Environments** 创建 `production`，将允许部署的分支设为 `master`，将下列设置全部保存为该环境的 Secrets。迁移后移除旧的同名 Variables。
 
-| 类型     | 名称                         | 值                                                                             |
-| -------- | ---------------------------- | ------------------------------------------------------------------------------ |
-| Variable | `DEPLOY_HOST`、`DEPLOY_USER` | GitHub 托管 runner 可访问的 SSH 主机名及发布账号                               |
-| Variable | `DEPLOY_PORT`                | SSH 端口，默认 `22`                                                            |
-| Secret   | `DEPLOY_SSH_KEY`             | 支持非交互登录的专用 SSH 私钥。将对应公钥加入发布账号的 `authorized_keys`      |
-| Secret   | `DEPLOY_KNOWN_HOSTS`         | 经服务器管理员核实的 OpenSSH 主机公钥记录。非默认端口使用 `[主机名]:端口` 格式 |
+| 类型   | 名称                         | 值                                                                             |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------ |
+| Secret | `DEPLOY_HOST`、`DEPLOY_USER` | GitHub 托管 runner 可访问的 SSH 主机名及发布账号                               |
+| Secret | `DEPLOY_PORT`                | 可选的 SSH 端口，默认 `22`                                                     |
+| Secret | `DEPLOY_SSH_KEY`             | 支持非交互登录的专用 SSH 私钥。将对应公钥加入发布账号的 `authorized_keys`      |
+| Secret | `DEPLOY_KNOWN_HOSTS`         | 经服务器管理员核实的 OpenSSH 主机公钥记录。非默认端口使用 `[主机名]:端口` 格式 |
 
-首次接入现有服务器时，在本机 PowerShell 7 运行下列命令。三个参数分别取自 example-site 的生产 SSH 管理入口、已验证的 known_hosts 文件和 HTTPS 虚拟主机已包含的 example-site 配置路径。管理员在 SSH 终端内完成登录。脚本会创建 `game-publisher` 专用账号，公钥只允许执行扫雷发布命令，并在同一个 HTTPS 虚拟主机接入 `/minesweeper/`。[初始化脚本](deploy/initialize.ps1) · [Nginx 路由](deploy/minesweeper.nginx.conf)
+首次接入现有服务器时，将[站点示例](deploy/site.example.json)复制为 `deploy/site.local.json`，填写站点域名、专用账号、发布目录、已有的 Nginx include 路径、新的路由配置路径和接收脚本路径。该文件已被 Git 忽略，私钥和密码不写入此文件。已有站点沿用原有账号和路径。脚本会将[路由模板](deploy/minesweeper.nginx.conf.template)中的占位符替换为站点配置，公钥仅允许执行扫雷发布命令。
+
+在本机 PowerShell 7 中指定已验证的管理员 SSH 目标和 known_hosts 文件。管理员在 SSH 终端内完成登录。[初始化脚本](deploy/initialize.ps1)
 
 ```powershell
-./deploy/initialize.ps1 -AdminTarget $adminTarget -KnownHosts $knownHosts -NginxAnchor $nginxSnippet
+./deploy/initialize.ps1 -AdminTarget $adminTarget -KnownHosts $knownHosts
 ```
 
-将 `DEPLOY_USER` 设为 `game-publisher`。Windows 上的专用密钥位于当前用户的 `%LOCALAPPDATA%\game-publisher\id_ed25519`，仅用于此仓库的 `production` 环境。
+将 `DEPLOY_USER` 设为本地配置中的 `deployUser`。Windows 上的专用密钥位于当前用户的 `%LOCALAPPDATA%\<deployUser>\id_ed25519`，仅用于此仓库的 `production` 环境。
 
 默认手动发布。在 **Settings → Secrets and variables → Actions → Variables** 将**仓库变量** `DEPLOY_ON_PUSH` 设为 `true` 后，每次推送到 `master` 的 Frontend quality 成功完成时，Release 会自动发布该次运行的产物。
 
-每次发布先在临时目录解压，再原子切换 `/srv/example-game/current`。传输或解包失败会保留上一个版本。已发布的版本位于 `/srv/example-game/releases/`。
+每次发布先在临时目录解压，再原子切换发布目录内的 `current` 链接。传输或解包失败会保留上一个版本。已发布的版本位于同目录下的 `releases/`。
 
 ## 开发与验证
 
@@ -79,6 +81,8 @@ pnpm --filter ng start
 Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被占用时测试失败，运行结束后关闭服务。浏览器交互失败的跟踪文件位于 `clients/ng/test-results`，可以用 `pnpm exec playwright show-trace <trace.zip>` 查看。
 
 ## 提交与 CI
+
+运行 `pnpm run hooks:install` 后，提交前会读取 Git 暂存区快照并检查提交者邮箱，提交说明由 `commit-msg` 检查。可用 `pnpm run check:privacy` 单独检查暂存区。请为此仓库使用 GitHub 隐私邮箱或占位邮箱。检查会拦截常见的私钥、令牌、明文部署参数、个人目录和本地配置文件，诊断只显示类别和位置。CI 在 PR 和主分支推送中逐个检查新提交，即使敏感内容在后续提交中被删除也能拦截。手动运行检查当前提交。规则并不能覆盖所有敏感信息，提交前仍需检查差异。
 
 在仓库根目录执行 `pnpm run hooks:install` 启用 Lefthook。提交时依次对匹配的暂存文件执行 Oxfmt、ESLint 或 Stylelint，并重新暂存修复。Frontend quality 在 PR 和推送到 `master` 时使用固定 Node 版本执行 `pnpm install --frozen-lockfile` 和 `pnpm run check:ci`，通过 `quality-gate` 报告检查结果。成功的 `master` 构建会归档已测试的站点文件，供独立的 Release 工作流按需发布。[质量门禁](.github/workflows/quality.yml) · [发布工作流](.github/workflows/release.yml)
 

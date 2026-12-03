@@ -23,13 +23,19 @@ def publish(archive):
         key.write_text(os.environ["DEPLOY_SSH_KEY"].strip() + "\n", encoding="utf-8")
         hosts = Path(directory, "known_hosts")
         hosts.write_text(os.environ["DEPLOY_KNOWN_HOSTS"].strip() + "\n", encoding="utf-8")
-        subprocess.run([
+        # Older receivers print absolute paths. SSH diagnostics and CalledProcessError
+        # can also include the destination, so only expose the exit status to Actions.
+        result = subprocess.run([
             "ssh", "-T", "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
             "-o", "StrictHostKeyChecking=yes", "-o", f"UserKnownHostsFile={hosts}",
             "-o", "ConnectTimeout=15", "-i", str(key),
             "-p", os.environ.get("DEPLOY_PORT") or "22", "-l", os.environ["DEPLOY_USER"],
             "--", os.environ["DEPLOY_HOST"], command,
-        ], stdin=bundle, check=True)
+        ], stdin=bundle, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if result.returncode:
+            stage = "SSH transport" if result.returncode == 255 else "Remote deployment"
+            raise SystemExit(f"{stage} failed (exit {result.returncode})")
+        print("Release transfer completed. Verifying the public site next.")
 
 
 if __name__ == "__main__":

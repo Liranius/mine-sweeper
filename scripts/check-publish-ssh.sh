@@ -21,7 +21,10 @@ DEPLOY_KNOWN_HOSTS="[$DEPLOY_HOST]:$DEPLOY_PORT $(cat "$work/host.pub")"
 export DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
 mkdir "$DEPLOY_ROOT"
 printf -v receiver 'bash %q --ssh %q' "$PWD/scripts/publish-release.sh" "$DEPLOY_ROOT"
-printf 'restrict,command="%s" %s\n' "$receiver" "$(cat "$work/client.pub")" > "$work/authorized_keys"
+# Simulate an older receiver that still prints server details on both streams.
+printf 'echo private-test-marker; echo private-test-marker >&2\n' > "$work/legacy.sh"
+printf 'exec %s\n' "$receiver" >> "$work/legacy.sh"
+printf 'restrict,command="bash %s/legacy.sh" %s\n' "$work" "$(cat "$work/client.pub")" > "$work/authorized_keys"
 
 /usr/sbin/sshd -D -e -f /dev/null -h "$work/host" -p "$DEPLOY_PORT" \
   -o "ListenAddress=$DEPLOY_HOST" -o "AuthorizedKeysFile=$work/authorized_keys" \
@@ -34,5 +37,11 @@ for _ in {1..50}; do
   sleep 0.1
 done
 
-python3 scripts/publish.py "$archive"
+output=$(python3 scripts/publish.py "$archive" 2>&1) || { echo "Loopback publish failed" >&2; exit 1; }
+[[ $output == "Release transfer completed. Verifying the public site next." ]]
 diff -qr clients/ng/dist/mine-sweeper "$DEPLOY_ROOT/current/"
+if output=$(QUALITY_RUN_NUMBER=$((QUALITY_RUN_NUMBER + 1)) python3 scripts/publish.py /dev/null 2>&1); then
+  echo "Empty deployment unexpectedly succeeded" >&2
+  exit 1
+fi
+[[ $output == "Remote deployment failed (exit 2)" ]]

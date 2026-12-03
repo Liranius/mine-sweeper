@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$AdminTarget,
     [Parameter(Mandatory)][string]$KnownHosts,
-    [Parameter(Mandatory)][string]$NginxAnchor,
+    [string]$SiteConfig = "$PSScriptRoot/site.local.json",
     [switch]$PrepareOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -10,7 +10,9 @@ if ($AdminTarget -notmatch '^root@([a-zA-Z0-9.-]+)$') { throw 'Expected the veri
 $serverName = $Matches[1]
 $pinned = (Resolve-Path -LiteralPath $KnownHosts).Path
 & ssh-keygen -F $serverName -f $pinned | Out-Null
-$keyDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'game-publisher'
+$config = Get-Content -LiteralPath $SiteConfig -Raw | ConvertFrom-Json
+if ($config.deployUser -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$') { throw 'Invalid deployment account' }
+$keyDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) $config.deployUser
 $null = New-Item -ItemType Directory -Path $keyDir -Force
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 & icacls $keyDir /inheritance:r /grant:r "*${sid}:(OI)(CI)F" | Out-Null
@@ -26,13 +28,13 @@ if ($PrepareOnly) { return }
 
 $staging = [System.IO.Directory]::CreateTempSubdirectory('minesweeper-bootstrap-').FullName
 try {
-    Copy-Item -LiteralPath "$PSScriptRoot/bootstrap.py","$PSScriptRoot/minesweeper.nginx.conf","$PSScriptRoot/../scripts/publish-release.sh" -Destination $staging
+    Copy-Item -LiteralPath "$PSScriptRoot/bootstrap.py","$PSScriptRoot/minesweeper.nginx.conf.template","$PSScriptRoot/../scripts/publish-release.sh" -Destination $staging
     Copy-Item -LiteralPath "$key.pub" -Destination "$staging/deploy.pub"
-    [IO.File]::WriteAllText("$staging/nginx-anchor", $NginxAnchor)
+    Copy-Item -LiteralPath $SiteConfig -Destination "$staging/site.json"
     $archive = "$staging/setup.tar.gz"
-    & tar -czf $archive -C $staging bootstrap.py minesweeper.nginx.conf publish-release.sh deploy.pub nginx-anchor
-    # SSH reads the administrator password from the interactive console. stdin carries only public setup files.
-    $remote = 'set -eu; umask 022; d=$(mktemp -d); trap ''rm -rf -- "$d"'' EXIT; tar -xzf - -C "$d"; python3 -I "$d/bootstrap.py" "$d"'
+    & tar -czf $archive -C $staging bootstrap.py minesweeper.nginx.conf.template publish-release.sh deploy.pub site.json
+    # SSH reads the administrator password from the interactive console.
+    $remote = 'set -eu; umask 077; d=$(mktemp -d); trap ''rm -rf -- "$d"'' EXIT; tar -xzf - -C "$d"; umask 022; python3 -I "$d/bootstrap.py" "$d"'
     $info = [Diagnostics.ProcessStartInfo]::new('ssh')
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = $true
@@ -45,7 +47,7 @@ try {
     $process.WaitForExit()
     if ($process.ExitCode -ne 0) { throw "Server setup failed (SSH exit $($process.ExitCode))" }
 } finally {
-    foreach ($file in @('setup.tar.gz','bootstrap.py','minesweeper.nginx.conf','publish-release.sh','deploy.pub','nginx-anchor')) {
+    foreach ($file in @('setup.tar.gz','bootstrap.py','minesweeper.nginx.conf.template','publish-release.sh','deploy.pub','site.json')) {
         $path = Join-Path $staging $file
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

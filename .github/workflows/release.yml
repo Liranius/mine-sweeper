@@ -81,7 +81,9 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://www.example.com/minesweeper/
+      url: ${{ vars.PUBLIC_SITE_URL }}
+    env:
+      PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
     concurrency:
       group: minesweeper-production
       cancel-in-progress: false
@@ -94,6 +96,8 @@ jobs:
         with:
           name: release-${{ needs.find-build.outputs.sha }}
           path: ${{ runner.temp }}
+      - name: Validate the public verification URL before publishing
+        run: python3 scripts/check-live.py --validate-url
       - name: Publish the tested bundle over SSH
         env:
           QUALITY_SHA: ${{ needs.find-build.outputs.sha }}

@@ -1,0 +1,8 @@
+{
+  "siteHost": "www.example.com",
+  "deployUser": "game-publisher",
+  "releaseRoot": "/srv/example-game",
+  "nginxAnchor": "/etc/nginx/snippets/example-site.conf",
+  "nginxSnippet": "/etc/nginx/snippets/example-game.conf",
+  "receiver": "/usr/local/libexec/example-game/publish-release.sh"
+}

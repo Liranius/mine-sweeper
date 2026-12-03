@@ -29,11 +29,11 @@ flock -x 9
 if [[ -L current ]]; then
   live=$(readlink current)
   if [[ ! $live =~ ^releases/([0-9]+)-([0-9]+)- ]]; then
-    echo "Unrecognized current release: $live" >&2
+    echo "Unrecognized current release." >&2
     exit 1
   fi
   if (( BASH_REMATCH[1] > run || (BASH_REMATCH[1] == run && BASH_REMATCH[2] >= attempt) )); then
-    echo "Keeping active release $live (requested run $run attempt $attempt)."
+    echo "Keeping active release (requested run $run attempt $attempt)."
     exit 0
   fi
 elif [[ -e current ]]; then
@@ -56,4 +56,4 @@ release="releases/$run-$attempt-$sha-${work##*.}"
 mv -T -- "$work/site" "$release"
 ln -s -- "$release" "$work/current"
 mv -Tf -- "$work/current" current
-echo "Published $sha at $root/$release"
+echo "Published $sha"
