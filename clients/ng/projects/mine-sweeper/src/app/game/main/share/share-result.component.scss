@@ -1,0 +1,161 @@
+button,
+a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 13px;
+  border: 0;
+  padding: 0 12px;
+  min-height: 46px;
+  background: #e1effd;
+  font-weight: 900;
+  color: inherit;
+  text-decoration: none;
+  gap: 8px;
+  touch-action: manipulation;
+}
+
+.primary {
+  box-shadow: inset 0 -3px #0d54b6;
+  background: #156bd4;
+  font-size: 17px;
+  color: white;
+}
+
+.trigger {
+  min-width: 102px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #e18300;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  button:enabled:hover,
+  a:hover {
+    filter: brightness(0.94);
+  }
+}
+
+dialog {
+  margin: auto auto 0;
+  box-shadow: 0 -6px 32px #0b38612b;
+  border-radius: 24px 24px 0 0;
+  border: 0;
+  padding: 0 18px max(16px, env(safe-area-inset-bottom));
+  max-width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top));
+  width: min(100%, 432px);
+  background: #f7fcff;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: #041f43a1;
+  backdrop-filter: blur(3px);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 60px;
+}
+
+h2 {
+  margin: 0;
+  font-weight: 1000;
+  font-size: 21px;
+}
+
+.close-sheet {
+  padding: 0;
+  width: 44px;
+  background: transparent;
+  font-size: 28px;
+}
+
+img {
+  display: block;
+  margin: auto;
+  box-shadow:
+    0 1px 0 1px #234e7c27,
+    0 4px 8px #0b376822;
+  border-radius: 16px;
+  width: min(100%, max(146px, (100dvh - 220px - env(safe-area-inset-bottom)) * 2 / 3), 328px);
+  height: auto;
+}
+
+.actions {
+  display: grid;
+  margin-top: 16px;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.send,
+.actions :only-child {
+  grid-column: 1 / -1;
+}
+
+p {
+  margin: 10px 0 0;
+  font-size: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+p:empty {
+  display: none;
+}
+
+@media (width >= 600px) and (height > 500px) {
+  dialog {
+    margin: auto;
+    border-radius: 23px;
+    width: 396px;
+  }
+}
+
+@media (height <= 500px) and (orientation: landscape) {
+  dialog[open] {
+    display: grid;
+    margin: auto;
+    border-radius: 18px;
+    padding: 12px 16px;
+    max-height: calc(100dvh - env(safe-area-inset-bottom));
+    width: min(92vw, 572px);
+    grid-template-columns: 45% 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 12px;
+  }
+
+  img {
+    width: min(100%, (100dvh - 56px) * 2 / 3);
+    grid-area: 1 / 1 / 4 / 2;
+  }
+
+  header,
+  .actions,
+  p {
+    grid-column: 2;
+  }
+
+  header {
+    height: 46px;
+  }
+
+  .actions {
+    align-self: center;
+    margin-top: 4px;
+    grid-template-columns: 1fr;
+  }
+}

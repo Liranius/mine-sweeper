@@ -10,15 +10,16 @@ export class BestTimesService {
     for (const level of this.levels) this.read(level);
   }
 
-  record(level: PresetLevel, seconds: number): void {
+  record(level: PresetLevel, seconds: number): boolean {
     this.read(level);
-    if (seconds >= (this.times[level] ?? Infinity)) return;
+    if (seconds >= (this.times[level] ?? Infinity)) return false;
     this.times[level] = seconds;
     try {
       localStorage.setItem('minesweeper.best.' + level, String(seconds));
     } catch {
       // Keep the record in memory if storage is unavailable.
     }
+    return true;
   }
 
   private read(level: PresetLevel): void {

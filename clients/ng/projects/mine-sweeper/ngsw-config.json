@@ -13,6 +13,7 @@
           "/*.css",
           "/*.js",
           "/assets/icons/**",
+          "/assets/play-qr.png",
           "/assets/*.webp",
           "/assets/*.woff2"
         ]

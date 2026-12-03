@@ -1,0 +1,64 @@
+<button class="primary trigger" type="button" aria-haspopup="dialog" (click)="open(dialog)">
+  <svg
+    aria-hidden="true"
+    width="18"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M10 13V1m-4 4 4-4 4 4M5 8H2v10h16V8h-3" />
+  </svg>
+  Share
+</button>
+<dialog #dialog aria-labelledby="share-title">
+  <header>
+    <h2 id="share-title">Share result</h2>
+    <button class="close-sheet" type="button" aria-label="Close" (click)="dialog.close()">×</button>
+  </header>
+  @let image = poster();
+  @if (image) {
+    <img
+      [src]="image.url"
+      width="1080"
+      height="1620"
+      [alt]="
+        level() +
+        ' · ' +
+        board().width +
+        ' × ' +
+        board().height +
+        ' · ' +
+        board().mineCount +
+        ' mines · ' +
+        seconds() +
+        ' seconds' +
+        (newBest() ? ' · New best' : '')
+      "
+    />
+  } @else if (rendering()) {
+    <p role="status">Preparing image…</p>
+  }
+  <div class="actions">
+    @if (image) {
+      @if (image.canShare) {
+        <button
+          class="primary send"
+          type="button"
+          [disabled]="sharing()"
+          (click)="share(image.file)"
+        >
+          Share image
+        </button>
+      }
+      <a [class.primary]="!image.canShare" [href]="image.url" [download]="image.file.name"
+        >Save image</a
+      >
+    }
+    <button type="button" (click)="copyLink()">Copy link</button>
+  </div>
+  <p role="status">{{ message() }}</p>
+</dialog>

@@ -39,6 +39,8 @@ export class GameMainComponent implements OnChanges, OnDestroy {
   readonly seconds = signal(0);
   readonly gameResult = GameResult;
   result?: GameResult;
+  newBest = false;
+  level: PresetLevel | 'custom' = 'custom';
   private clock?: number;
   private startedAt = 0;
 
@@ -59,6 +61,8 @@ export class GameMainComponent implements OnChanges, OnDestroy {
       this.flagMode = false;
       this.seconds.set(0);
       this.result = undefined;
+      this.newBest = false;
+      this.level = isPresetLevel(this.config) ? this.config : 'custom';
       this.remainingMines = config.mineCount;
       this.board = config;
     });
@@ -75,8 +79,8 @@ export class GameMainComponent implements OnChanges, OnDestroy {
     if (turn.result) {
       this.updateClock();
       this.stopClock();
-      if (turn.result === GameResult.Win && isPresetLevel(this.config)) {
-        this.bestTimes.record(this.config, this.seconds());
+      if (turn.result === GameResult.Win && this.level !== 'custom') {
+        this.newBest = this.bestTimes.record(this.level, this.seconds());
       }
     }
   }

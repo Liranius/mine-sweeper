@@ -79,6 +79,7 @@ test('chords with both mouse buttons, shows a loss, and resets with F2', async (
   await cells.nth(54).click({ button: 'right' }); // Wrong flag at (6, 0)
   await chord(page, number, cells.nth(73));
   await expect(page.getByText('Game over', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
   await expect(cells.nth(73)).toHaveAccessibleName(/Detonated mine/);
   await expect(cells.nth(54)).toHaveAccessibleName(/Wrong flag/);
   await expect(cells.nth(72)).toHaveText('🚩');
@@ -113,6 +114,79 @@ test('wins without flags, saves the preset time and restarts from the face', asy
   await page.getByText('Best times').click();
   await expect(page.locator('dd').first()).toHaveText(time + ' s');
   await expect(page.locator('dd').last()).toHaveText('—');
+});
+
+test('shares the winning PNG and keeps the result when the system sheet is cancelled', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: (data: ShareData) => data.files?.[0].type === 'image/png' },
+      share: {
+        value: async ({ files }: ShareData) => {
+          const file = files?.[0];
+          if (file instanceof File && file.size > 0) sessionStorage.setItem('shared', file.name);
+          throw new DOMException('Cancelled', 'AbortError');
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Easy' }).click();
+  const share = page.getByRole('button', { name: 'Share', exact: true });
+  await expect(share).toHaveCount(0);
+  await fixEasyMines(page);
+  await page.locator('mswp-game-main-minefield-cell button').first().click();
+  const time = Number(await page.getByLabel('Elapsed seconds').textContent());
+  await share.click();
+  const dialog = page.getByRole('dialog', { name: 'Share result' });
+  const poster = dialog.getByRole('img', { name: /New best/ });
+  await expect(poster).toHaveJSProperty('naturalWidth', 1080);
+  await expect(poster).toHaveJSProperty('naturalHeight', 1620);
+  await dialog.getByRole('button', { name: 'Share image' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('shared'))).toBe(
+    `minesweeper-easy-${time}s.png`,
+  );
+  await expect(dialog.getByRole('button', { name: 'Share image' })).toBeEnabled();
+  await expect(dialog.getByRole('status')).toBeHidden();
+  await page.keyboard.press('F2');
+  await expect(dialog).toHaveCount(0);
+  await expect(share).toHaveCount(0);
+});
+
+test('saves a poster offline and offers the game link when native sharing is unavailable', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.evaluate(async () => {
+    // Wait for the worker to finish prefetching before going offline.
+    await fetch('manifest.webmanifest');
+    Object.defineProperties(navigator, {
+      canShare: { value: undefined },
+      clipboard: { value: undefined },
+    });
+    localStorage.setItem('minesweeper.best.easy', '1');
+  });
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Easy' }).click();
+  await fixEasyMines(page);
+  await page.locator('mswp-game-main-minefield-cell button').first().click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('img')).toHaveAttribute(
+    'alt',
+    /^easy · 9 × 9 · 10 mines · \d+ seconds$/,
+  );
+  await expect(dialog.getByRole('button', { name: 'Share image' })).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('link', { name: 'Save image' }).click();
+  expect(await (await download).failure()).toBeNull();
+  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('https://www.liranius.com/minesweeper/');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('You won!')).toBeVisible();
 });
 
 test('validates custom input and starts the densest board', async ({ page }) => {

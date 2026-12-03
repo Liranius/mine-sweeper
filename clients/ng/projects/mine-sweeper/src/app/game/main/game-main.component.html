@@ -37,7 +37,17 @@
 ></mswp-game-main-minefield>
 <div class="controls">
   @if (result) {
-    <p role="status">{{ result === gameResult.Win ? 'You won!' : 'Game over' }}</p>
+    <div class="result">
+      <p role="status">{{ result === gameResult.Win ? 'You won!' : 'Game over' }}</p>
+      @if (result === gameResult.Win && field.minefieldConfig) {
+        <mswp-share-result
+          [board]="field.minefieldConfig"
+          [level]="level"
+          [seconds]="seconds()"
+          [newBest]="newBest"
+        />
+      }
+    </div>
   } @else {
     <div class="mode" role="group" aria-label="Touch controls">
       <button type="button" [attr.aria-pressed]="!flagMode" (click)="flagMode = false">

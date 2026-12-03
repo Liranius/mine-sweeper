@@ -29,6 +29,8 @@ pnpm --filter ng start
 
 分享预览直接读取 [首页 HTML](clients/ng/projects/mine-sweeper/src/index.html) 中的 Open Graph 和 Twitter Card 标签。更换公开域名时，同步更新规范链接、分享地址、封面绝对地址和[分享测试](clients/ng/projects/mine-sweeper/e2e/src/share.spec.ts)中的站点地址。更换封面时使用新的文件名，避免社交应用沿用旧图。封面为 1200 × 630 的 PNG，主体居中以适应方形裁切。
 
+通关后点击 **Share** 可在本机生成成绩海报，离线时也能保存图片。**Copy link** 使用首页的规范链接。更换公开域名时，请同时用新链接重新生成[海报二维码](clients/ng/projects/mine-sweeper/src/assets/play-qr.png)，并更新[通关分享测试](clients/ng/projects/mine-sweeper/e2e/src/game.spec.ts)中的链接。
+
 首次部署建议由现有服务器直接提供静态文件，开启 Brotli 或 gzip 压缩。首次加载后，Service Worker 会从本机缓存提供游戏资源。如果实际用户分布在多个地区且首次加载慢，或流量高峰接近源站带宽上限，可以让同一域名经 CDN 回源，沿用 `/minesweeper/` 的访问路径。[CDN 的工作原理](https://web.dev/articles/content-delivery-networks)
 
 发布新版时一次切换整套产物。让入口 `/minesweeper/`、`index.html`、`manifest.webmanifest`、`ngsw.json` 和 `ngsw-worker.js` 每次使用前重新验证（`Cache-Control: no-cache`）。带内容哈希的 JS 和 CSS 可以设置 `Cache-Control: public, max-age=31536000, immutable`。接入 CDN 后，边缘缓存也应遵循这些响应头，并保持文件内容与构建产物一致，以便通过 Angular 的哈希校验。[Angular 发布说明](https://angular.dev/ecosystem/service-workers/devops) · [HTTP 缓存指令](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
