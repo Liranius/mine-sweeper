@@ -8,6 +8,7 @@
     "start": "ng serve",
     "build": "ng build",
     "build:prod": "ng build --configuration production",
+    "icons": "node scripts/generate-icons.js",
     "preview": "node scripts/preview.js",
     "test": "ng test",
     "test:ci": "ng test --watch=false --headless",
