@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Output } from '@angular/core';
+import { GameService } from '../../core/services/game.service';
 import {
   GameConfig,
   gameConfigError,
@@ -13,6 +14,8 @@ import {
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent {
+  readonly levels = ['easy', 'normal', 'hard'] as const;
+  readonly presets = GameService.Preset;
   customConfig: GameConfig = { width: 9, height: 9, mineCount: 10 };
   isSettingCustomGame = false;
   readonly maxMineCount = maxMineCount;

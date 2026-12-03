@@ -12,7 +12,9 @@
           "/favicon.ico",
           "/*.css",
           "/*.js",
-          "/assets/**"
+          "/assets/icons/**",
+          "/assets/*.webp",
+          "/assets/*.woff2"
         ]
       }
     }

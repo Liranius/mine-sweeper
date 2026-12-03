@@ -24,12 +24,17 @@ import { BestTimesService } from '../../core/services/best-times.service';
   templateUrl: './game-main.component.html',
   styleUrl: './game-main.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:keydown.f2)': 'restart($event)' },
+  host: {
+    '(window:keydown.f2)': 'restart($event)',
+    '[style.--cols]': 'board?.width',
+    '[style.--rows]': 'board?.height',
+  },
 })
 export class GameMainComponent implements OnChanges, OnDestroy {
   @Input() config?: PresetLevel | GameConfig;
   @Output() readonly chooseDifficulty = new EventEmitter<void>();
   board?: GameConfig;
+  flagMode = false;
   remainingMines = 0;
   readonly seconds = signal(0);
   readonly gameResult = GameResult;
@@ -51,6 +56,7 @@ export class GameMainComponent implements OnChanges, OnDestroy {
     if (!this.config) return;
     this.gameService.start(this.config).subscribe((config) => {
       this.stopClock();
+      this.flagMode = false;
       this.seconds.set(0);
       this.result = undefined;
       this.remainingMines = config.mineCount;

@@ -1,10 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
+  SimpleChanges,
+  inject,
 } from '@angular/core';
 import { CellAction, CellState } from '../../../../../../../shared/models/cell';
 import {
@@ -15,25 +19,50 @@ import {
 } from '../../../../../../../shared/models/game';
 import { Point2d } from '../../../../../../../shared/models/point-2d';
 import { GameService } from '../../../core/services/game.service';
+import { BoardViewport } from './board-viewport';
+import { GameMainMinefieldCellComponent } from './cell/game-main-minefield-cell.component';
 
 @Component({
   standalone: false,
   selector: 'mswp-game-main-minefield',
   templateUrl: './game-main-minefield.component.html',
-  styles: [':host { display: block; overflow: auto; border: 2px inset #ddd; }'],
+  styleUrl: './game-main-minefield.component.scss',
+  host: {
+    '(pointerdown)': 'pointerDown($event)',
+    '(pointermove)': 'pointerMove($event)',
+    '(pointerup)': 'pointerUp($event)',
+    '(pointercancel)': 'cancelPointer($event)',
+    '(lostpointercapture)': 'cancelPointer($event)',
+    '(window:blur)': 'resetGesture()',
+    '(window:pointerdown)': 'cancelTap()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GameMainMinefieldComponent implements OnChanges {
+export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
   @Input() config?: GameConfig;
+  @Input() flagMode = false;
   @Output() readonly played = new EventEmitter<CellOperationResult>();
   minefieldConfig?: MinefieldConfig;
   gameResult?: GameResult;
   preview?: Point2d;
 
-  constructor(private readonly gameService: GameService) {}
+  private readonly element = inject(ElementRef<HTMLElement>).nativeElement;
+  readonly viewport = new BoardViewport(this.element);
+  private readonly pointers = new Map<number, Point2d>();
+  private readonly observer = new ResizeObserver(() => {
+    if (this.config) this.viewport.fit(this.config);
+  });
+  private pending?: GameMainMinefieldCellComponent;
+  private holdTimer?: number;
 
-  ngOnChanges(): void {
-    if (!this.config) return;
+  constructor(private readonly gameService: GameService) {
+    this.observer.observe(this.element);
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['config'] || !this.config) return;
+    this.resetGesture();
+    this.viewport.fit(this.config, true);
     const { width, height } = this.config;
     this.gameResult = undefined;
     this.preview = undefined;
@@ -43,6 +72,67 @@ export class GameMainMinefieldComponent implements OnChanges {
         Array.from({ length: height }, () => ({ state: CellState.Unrevealed })),
       ),
     };
+  }
+
+  pointerDown(event: PointerEvent, tile?: GameMainMinefieldCellComponent): void {
+    if (event.pointerType === 'mouse') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelTap();
+    this.element.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!tile || this.gameResult || this.pointers.size !== 1 || !event.isPrimary) return;
+    this.pending = tile;
+    this.holdTimer = window.setTimeout(() => {
+      this.cancelTap();
+      tile.cycleMark();
+    }, 500);
+  }
+
+  pointerMove(event: PointerEvent): void {
+    const from = this.pointers.get(event.pointerId);
+    if (!from) return;
+    const to = { x: event.clientX, y: event.clientY };
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    // Keep the original contact point until the movement threshold is crossed.
+    if (this.pending && Math.hypot(dx, dy) <= 8) return;
+    this.cancelTap();
+    if (this.pointers.size === 1) {
+      this.viewport.pan(dx, dy);
+    } else if (this.pointers.size === 2) {
+      const other = [...this.pointers.values()].find((point) => point !== from)!;
+      this.viewport.pinch(from, to, other);
+    }
+    this.pointers.set(event.pointerId, to);
+  }
+
+  pointerUp(event: PointerEvent): void {
+    if (!this.pointers.has(event.pointerId)) return;
+    this.pointerMove(event);
+    const tile = this.pending;
+    this.cancelPointer(event);
+    tile?.tap(this.flagMode);
+  }
+
+  cancelPointer(event: PointerEvent): void {
+    if (this.pointers.delete(event.pointerId)) this.cancelTap();
+  }
+
+  cancelTap(): void {
+    window.clearTimeout(this.holdTimer);
+    this.pending = undefined;
+    this.holdTimer = undefined;
+  }
+
+  resetGesture(): void {
+    this.cancelTap();
+    this.pointers.clear();
+  }
+
+  ngOnDestroy(): void {
+    this.resetGesture();
+    this.observer.disconnect();
   }
 
   isPreviewed(x: number, y: number): boolean {

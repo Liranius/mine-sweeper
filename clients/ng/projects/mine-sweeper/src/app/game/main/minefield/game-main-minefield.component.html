@@ -1,9 +1,11 @@
-<div class="d-flex">
+<div class="tiles">
   @if (minefieldConfig; as board) {
     @for (column of board.results; track column; let x = $index) {
       <div class="d-flex flex-column">
         @for (cell of column; track $index; let y = $index) {
           <mswp-game-main-minefield-cell
+            #tile
+            (pointerdown)="pointerDown($event, tile)"
             [x]="x"
             [y]="y"
             [data]="cell"

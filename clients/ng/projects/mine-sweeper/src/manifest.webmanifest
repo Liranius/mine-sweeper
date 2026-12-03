@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e6ecea",
-  "theme_color": "#103c7b",
+  "background_color": "#b9e5ff",
+  "theme_color": "#70b6ff",
   "icons": [
     {
       "src": "assets/icons/minesweeper-192.png",

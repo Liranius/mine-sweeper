@@ -1,5 +1,4 @@
-<main class="window">
-  <h1>Minesweeper</h1>
+<main [class.playing]="selection">
   @if (selection; as game) {
     <mswp-game-main [config]="game" (chooseDifficulty)="selection = undefined"></mswp-game-main>
   } @else {
