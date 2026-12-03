@@ -79,7 +79,8 @@ test('chords with both mouse buttons, shows a loss, and resets with F2', async (
   await cells.nth(54).click({ button: 'right' }); // Wrong flag at (6, 0)
   await chord(page, number, cells.nth(73));
   await expect(page.getByText('Game over', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Share game' })).toBeVisible();
   await expect(cells.nth(73)).toHaveAccessibleName(/Detonated mine/);
   await expect(cells.nth(54)).toHaveAccessibleName(/Wrong flag/);
   await expect(cells.nth(72)).toHaveText('🚩');
@@ -111,9 +112,92 @@ test('wins without flags, saves the preset time and restarts from the face', asy
   await expect(page.getByLabel('Elapsed seconds')).toHaveText('000');
   await page.reload();
   await page.getByRole('button', { name: 'Easy' }).click();
-  await page.getByText('Best times').click();
+  await page.getByLabel('Best times').click();
   await expect(page.locator('dd').first()).toHaveText(time + ' s');
   await expect(page.locator('dd').last()).toHaveText('—');
+});
+
+test('shares the public game link and preserves play when sharing is cancelled', async ({
+  page,
+}) => {
+  await page.goto('./?source=private');
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: (data: ShareData) => !!data.url && !data.files },
+      share: {
+        value: async (data: ShareData) => {
+          sessionStorage.setItem('share-game', JSON.stringify(data));
+          throw new DOMException('Cancelled', 'AbortError');
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Easy' }).click();
+  const cells = page.locator('mswp-game-main-minefield-cell button');
+  await cells.first().click({ button: 'right' });
+  await cells.last().click();
+  const share = page.getByRole('button', { name: 'Share game' });
+  await expect(share).toBeInViewport({ ratio: 1 });
+  const bounds = (await share.boundingBox())!;
+  expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+  await share.click();
+  await expect(share).toBeEnabled();
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('share-game')!))).toEqual({
+    title: '扫雷 Minesweeper',
+    url: 'https://www.liranius.com/minesweeper/',
+  });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cells.first()).toHaveText('🚩');
+  await expect(cells.last()).toHaveClass(/open/);
+  await expect(page.getByLabel('Elapsed seconds')).not.toHaveText('000');
+});
+
+test('offers a selectable game link when native sharing or clipboard access fails', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      share: { value: undefined, configurable: true },
+      clipboard: {
+        value: { writeText: async (url: string) => sessionStorage.setItem('copied', url) },
+        configurable: true,
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Easy' }).click();
+  const share = page.getByRole('button', { name: 'Share game' });
+  const dialog = page.getByRole('dialog', { name: 'Share game' });
+  const url = 'https://www.liranius.com/minesweeper/';
+  await share.click();
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Link copied');
+  expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(url);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: {
+        value: async () => {
+          throw new DOMException('Blocked', 'NotAllowedError');
+        },
+      },
+      clipboard: { value: undefined },
+    });
+  });
+  await share.click();
+  const input = dialog.getByRole('textbox', { name: 'Game link' });
+  await expect(input).toHaveValue(url);
+  expect(
+    await input.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true);
+  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveJSProperty('selectionEnd', url.length);
+  await expect(dialog.getByRole('status')).toHaveText('Select and copy the link above.');
 });
 
 test('shares the winning PNG and keeps the result when the system sheet is cancelled', async ({
@@ -342,6 +426,7 @@ test.describe('touch controls', () => {
   });
 
   test('long presses flag once and a single tap opens the neighbors', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.goto('./');
     await page.getByRole('button', { name: 'Easy' }).tap();
     const cells = page.locator('mswp-game-main-minefield-cell button');
@@ -350,15 +435,21 @@ test.describe('touch controls', () => {
     await number.tap();
     await expect(number).toHaveText('2');
     const touch = await page.context().newCDPSession(page);
+    await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
     for (const mine of [cells.nth(72), cells.nth(73)]) {
       const bounds = (await mine.boundingBox())!;
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }],
       });
+      await page.clock.runFor(249);
+      await expect(mine).toHaveAccessibleName(/Unrevealed/);
+      await page.clock.runFor(17); // Cross 250 ms and let the next frame render.
       await expect(mine).toHaveText('🚩');
+      await page.clock.runFor(500);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
+    await page.clock.resume();
     await expect(page.getByLabel('Remaining mines')).toHaveText('008');
     await number.tap();
     await expect(cells.nth(54)).toHaveAccessibleName(/Empty/);

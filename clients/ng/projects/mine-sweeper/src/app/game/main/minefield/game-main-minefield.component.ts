@@ -22,6 +22,8 @@ import { GameService } from '../../../core/services/game.service';
 import { BoardViewport } from './board-viewport';
 import { GameMainMinefieldCellComponent } from './cell/game-main-minefield-cell.component';
 
+const LONG_PRESS_MS = 250;
+
 @Component({
   standalone: false,
   selector: 'mswp-game-main-minefield',
@@ -86,7 +88,7 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
     this.holdTimer = window.setTimeout(() => {
       this.cancelTap();
       tile.cycleMark();
-    }, 500);
+    }, LONG_PRESS_MS);
   }
 
   pointerMove(event: PointerEvent): void {

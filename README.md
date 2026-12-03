@@ -4,7 +4,7 @@
 
 首次翻格一定安全，翻开所有安全格即获胜。点击笑脸或按 F2 可按原难度重开。三档预设难度的最佳用时保存在当前浏览器中。
 
-- 触屏默认使用 **Reveal** 翻格。切到 **Flag** 后可连续点按标记，也可长按半秒标记一次。单指拖动浏览大棋盘，双指捏合或点按 − / + 缩放。
+- 触屏默认使用 **Reveal** 翻格。切到 **Flag** 后可连续点按标记，也可长按 250 毫秒标记一次。单指拖动浏览大棋盘，双指捏合或点按 − / + 缩放。
 - 鼠标左键翻格，右键标记。标记依次循环为红旗、问号和清除。
 - 在已翻开的数字上，触屏单点、鼠标双击或同时按下左右键再松开可快速翻开邻格。周围旗数须等于数字，插错旗仍可能触雷。
 
@@ -29,7 +29,9 @@ pnpm --filter ng start
 
 分享预览直接读取 [首页 HTML](clients/ng/projects/mine-sweeper/src/index.html) 中的 Open Graph 和 Twitter Card 标签。更换公开域名时，同步更新规范链接、分享地址、封面绝对地址和[分享测试](clients/ng/projects/mine-sweeper/e2e/src/share.spec.ts)中的站点地址。更换封面时使用新的文件名，避免社交应用沿用旧图。封面为 1200 × 630 的 PNG，主体居中以适应方形裁切。
 
-通关后点击 **Share** 可在本机生成成绩海报，离线时也能保存图片。**Copy link** 使用首页的规范链接。更换公开域名时，请同时用新链接重新生成[海报二维码](clients/ng/projects/mine-sweeper/src/assets/play-qr.png)，并更新[通关分享测试](clients/ng/projects/mine-sweeper/e2e/src/game.spec.ts)中的链接。
+对局右上角的 **Share game** 通过系统分享面板发送游戏首页链接，不包含当前棋盘、成绩或网址参数。系统分享不可用时可复制链接，浏览器限制剪贴板访问时可手动选中链接。
+
+通关后点击 **Share** 可在本机生成成绩海报，离线时也能保存图片。**Copy link** 使用首页的规范链接。更换公开域名时，请同时用新链接重新生成[海报二维码](clients/ng/projects/mine-sweeper/src/assets/play-qr.png)，并更新[游戏分享测试](clients/ng/projects/mine-sweeper/e2e/src/game.spec.ts)中的链接。
 
 首次部署建议由现有服务器直接提供静态文件，开启 Brotli 或 gzip 压缩。首次加载后，Service Worker 会从本机缓存提供游戏资源。如果实际用户分布在多个地区且首次加载慢，或流量高峰接近源站带宽上限，可以让同一域名经 CDN 回源，沿用 `/minesweeper/` 的访问路径。[CDN 的工作原理](https://web.dev/articles/content-delivery-networks)
 

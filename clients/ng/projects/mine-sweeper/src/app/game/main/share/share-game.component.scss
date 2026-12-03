@@ -1,0 +1,86 @@
+button {
+  display: grid;
+  box-shadow: 0 2px 0 #3b78ad6b;
+  border-radius: 14px;
+  border: 0;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  background: #f5fcffed;
+  font-weight: 900;
+  place-items: center;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  button:enabled:hover {
+    filter: brightness(0.94);
+  }
+}
+
+dialog {
+  margin: auto;
+  box-shadow: 0 6px 24px #13396140;
+  border-radius: 22px;
+  border: 2px solid #377fbc;
+  padding: 10px 18px 14px;
+  width: min(388px, calc(100% - 32px));
+  background: #f7fcff;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: #041f43a1;
+  backdrop-filter: blur(3px);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  button {
+    box-shadow: none;
+    background: transparent;
+    font-size: 28px;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-weight: 1000;
+  font-size: 21px;
+}
+
+p {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+textarea,
+.copy {
+  margin-top: 12px;
+  width: 100%;
+}
+
+textarea {
+  display: block;
+  border-radius: 10px;
+  border: 1px solid #92b7dc;
+  padding: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  resize: none;
+  field-sizing: content;
+  color: inherit;
+}
+
+.copy {
+  background: #156bd4;
+  color: white;
+}
+
+[role='status'] {
+  text-align: center;
+}

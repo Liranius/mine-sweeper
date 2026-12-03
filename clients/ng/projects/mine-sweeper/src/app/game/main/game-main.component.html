@@ -9,7 +9,9 @@
     Difficulty
   </button>
   <details>
-    <summary><span aria-hidden="true">🏆</span> Best times</summary>
+    <summary aria-label="Best times" title="Best times">
+      <span aria-hidden="true">🏆</span><span class="best-label">Best times</span>
+    </summary>
     <dl>
       @for (level of bestTimes.levels; track level) {
         <dt>{{ level }}</dt>
@@ -17,6 +19,7 @@
       }
     </dl>
   </details>
+  <mswp-share-game />
 </nav>
 <div class="instruments">
   <div class="meter">

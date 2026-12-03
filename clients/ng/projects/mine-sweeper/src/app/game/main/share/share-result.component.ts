@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { MinefieldConfig, PresetLevel } from '../../../../../../../shared/models/game';
 import { renderPoster } from './result-poster';
+import { copyGameLink, gameUrl } from './game-link';
 
 @Component({
   selector: 'mswp-share-result',
@@ -22,8 +23,6 @@ export class ShareResultComponent {
   readonly newBest = input.required<boolean>();
 
   private readonly destroyRef = inject(DestroyRef);
-  private readonly gameUrl =
-    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? document.baseURI;
   readonly poster = signal<{ file: File; url: string; canShare: boolean } | undefined>(undefined);
   readonly rendering = signal(false);
   readonly sharing = signal(false);
@@ -70,11 +69,7 @@ export class ShareResultComponent {
   }
 
   async copyLink(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.gameUrl);
-      this.message.set('Link copied');
-    } catch {
-      this.message.set(this.gameUrl);
-    }
+    const url = gameUrl();
+    this.message.set((await copyGameLink(url)) ? 'Link copied' : url);
   }
 }

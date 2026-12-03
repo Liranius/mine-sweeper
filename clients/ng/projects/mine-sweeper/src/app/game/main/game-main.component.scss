@@ -83,11 +83,31 @@ summary {
   }
 }
 
+nav {
+  gap: 8px;
+  container-type: inline-size;
+}
+
+@container (width < 318px) {
+  .back,
+  summary {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+}
+
+@container (width < 264px) {
+  .best-label {
+    display: none;
+  }
+}
+
 summary::-webkit-details-marker {
   display: none;
 }
 details {
   position: relative;
+  margin-left: auto;
 }
 dl {
   position: absolute;
@@ -280,11 +300,6 @@ p,
   }
   .instruments {
     grid-row: 3;
-  }
-  .back,
-  summary {
-    padding: 0 7px;
-    font-size: 14px;
   }
   .controls {
     flex-direction: column;

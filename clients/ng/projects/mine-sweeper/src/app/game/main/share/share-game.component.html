@@ -1,0 +1,38 @@
+<button
+  type="button"
+  aria-label="Share game"
+  title="Share game"
+  [disabled]="sharing()"
+  (click)="share(dialog)"
+>
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M10 13V1m-4 4 4-4 4 4M5 8H2v10h16V8h-3" />
+  </svg>
+</button>
+<dialog #dialog aria-labelledby="game-link-title">
+  <header>
+    <h2 id="game-link-title">Share game</h2>
+    <button type="button" aria-label="Close" (click)="dialog.close()">×</button>
+  </header>
+  <p>Copy the link or share from your browser’s menu.</p>
+  <textarea
+    #link
+    aria-label="Game link"
+    rows="2"
+    readonly
+    [value]="url"
+    (click)="link.select()"
+  ></textarea>
+  <button class="copy" type="button" (click)="copy(link)">Copy link</button>
+  <p role="status">{{ message() }}</p>
+</dialog>
