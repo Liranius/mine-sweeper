@@ -137,7 +137,9 @@ test('shares the winning PNG and keeps the result when the system sheet is cance
   await expect(share).toHaveCount(0);
   await fixEasyMines(page);
   await page.locator('mswp-game-main-minefield-cell button').first().click();
+  await expect(share).toBeVisible();
   const time = Number(await page.getByLabel('Elapsed seconds').textContent());
+  expect(time).toBeGreaterThan(0);
   await share.click();
   const dialog = page.getByRole('dialog', { name: 'Share result' });
   const poster = dialog.getByRole('img', { name: /New best/ });
