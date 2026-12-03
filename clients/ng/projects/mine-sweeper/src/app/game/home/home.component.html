@@ -1,22 +1,40 @@
+<header>
+  <img src="assets/mine.webp" alt="" width="164" height="98" />
+  <h1>Minesweeper</h1>
+</header>
 @if (!isSettingCustomGame) {
-  <h2>New game</h2>
   <div class="choices">
-    <button type="button" (click)="gameStart.emit('easy')">Easy</button>
-    <button type="button" (click)="gameStart.emit('normal')">Normal</button>
-    <button type="button" (click)="gameStart.emit('hard')">Hard</button>
-    <button type="button" (click)="isSettingCustomGame = true">Custom</button>
+    @for (level of levels; track level) {
+      <button type="button" (click)="gameStart.emit(level)" [class]="level">
+        <span class="flag" aria-hidden="true"></span>
+        <span class="name">{{ level }}</span>
+        <span class="stats"
+          >{{ presets[level].width }} × {{ presets[level].height }} <span>·</span>
+          {{ presets[level].mineCount }} mines</span
+        >
+      </button>
+    }
+    <button type="button" class="custom" (click)="isSettingCustomGame = true">
+      <span class="sliders" aria-hidden="true"></span>Custom
+    </button>
   </div>
 } @else {
-  <h2>Custom board</h2>
   <form (ngSubmit)="startCustomGame()">
+    <h2>Custom board</h2>
     <label
-      >Width
-      <input type="number" name="width" min="9" max="30" required [(ngModel)]="customConfig.width"
+      >Width<input
+        type="number"
+        inputmode="numeric"
+        name="width"
+        min="9"
+        max="30"
+        required
+        [(ngModel)]="customConfig.width"
     /></label>
     <label
-      >Height
-      <input
+      >Height<input
         type="number"
+        inputmode="numeric"
         name="height"
         min="9"
         max="24"
@@ -24,9 +42,9 @@
         [(ngModel)]="customConfig.height"
     /></label>
     <label
-      >Mine Count
-      <input
+      >Mine Count<input
         type="number"
+        inputmode="numeric"
         name="mineCount"
         min="10"
         [max]="maxMineCount(customConfig.width, customConfig.height)"
@@ -36,9 +54,9 @@
     @if (configError; as message) {
       <p role="status">{{ message }}</p>
     }
-    <div class="choices">
-      <button type="submit" [disabled]="!!configError">Custom</button>
+    <div class="actions">
       <button type="button" (click)="isSettingCustomGame = false">Cancel</button>
+      <button type="submit" [disabled]="!!configError">Start game</button>
     </div>
   </form>
 }

@@ -1,24 +1,32 @@
-:host {
+@font-face {
+  font-weight: 200 1000;
+  font-family: Nunito;
+  src: url('/minesweeper/assets/nunito.woff2') format('woff2');
+  font-display: swap;
+}
+
+main {
   display: flex;
-  padding: 12px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   min-height: 100dvh;
-  background: #e6ecea;
-  font-family: Tahoma, Arial, sans-serif;
+  background: #b9e5ff url('/minesweeper/assets/alpine.webp') center bottom / 100% 100% no-repeat;
+  font:
+    750 16px/1.3 Nunito,
+    system-ui,
+    sans-serif;
+  color: #133961;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.window {
-  margin: auto;
-  border: 2px outset #ededed;
-  padding: 3px;
-  max-width: 100%;
-  background: #c0c0c0;
+.playing {
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  height: 100dvh;
 }
 
-h1 {
-  margin: 0;
-  padding: 5px 8px;
-  background: linear-gradient(90deg, #103c7b, #547da9);
-  font-weight: bold;
-  font-size: 14px;
-  color: white;
+@media (orientation: portrait) {
+  main {
+    background-size: max(100%, 72dvh) 100%;
+  }
 }

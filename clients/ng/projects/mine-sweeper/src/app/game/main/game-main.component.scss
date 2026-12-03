@@ -1,86 +1,283 @@
 :host {
-  display: block;
-  padding: 4px 6px 6px;
+  display: grid;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  width: max(432px, calc(var(--cols) * 40px + 20px));
+  height: calc(var(--rows) * 44px + 216px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
-.tools,
-.instruments {
+nav,
+.instruments,
+.controls,
+.meter,
+.mode,
+.zoom,
+button,
+summary {
   display: flex;
   align-items: center;
 }
 
-.tools {
-  margin-bottom: 5px;
-  font-size: 13px;
-  gap: 8px;
+nav,
+.instruments,
+.controls {
+  justify-content: space-between;
 }
 
-.tools button,
+button,
 summary {
+  justify-content: center;
   border: 0;
-  padding: 2px 4px;
+  padding: 0 12px;
+  min-width: 44px;
+  min-height: 44px;
   background: transparent;
+  font-weight: 900;
+  color: inherit;
+  gap: 6px;
+  touch-action: manipulation;
+  user-select: none;
 }
 
+button:disabled {
+  opacity: 0.42;
+}
+
+.back,
+summary {
+  box-shadow: 0 2px 0 #3b78ad6b;
+  border-radius: 14px;
+  padding: 0 14px;
+  background: #f5fcffed;
+  font-size: 15px;
+}
+
+.back::before {
+  content: '';
+  border: solid currentcolor;
+  border-width: 0 0 2px 2px;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
 details {
   position: relative;
 }
-
 dl {
   position: absolute;
-  top: 100%;
-  left: 0;
+  top: calc(100% + 7px);
+  right: 0;
   display: grid;
   justify-content: space-between;
   margin: 0;
-  border: 2px outset #ddd;
-  padding: 8px;
-  min-width: 110px;
-  background: #e9e9e9;
+  box-shadow: 0 6px 24px #13396140;
+  border-radius: 16px;
+  border: 2px solid #377fbc;
+  padding: 16px;
+  min-width: 180px;
+  background: white;
   grid-template-columns: auto auto;
-  gap: 4px 10px;
-  z-index: 1;
+  gap: 10px 16px;
+  z-index: 2;
 }
-
 dt {
   text-transform: capitalize;
 }
-
 dd {
   margin: 0;
 }
 
+.instruments,
+.controls {
+  box-shadow:
+    0 3px 0 #2868a7,
+    inset 0 -3px #d6edff,
+    0 6px 13px #164c7e24;
+  border-radius: 18px;
+  border: 2px solid #316fa8;
+  padding: 6px;
+  background: #f7fcff;
+}
+
 .instruments {
-  justify-content: space-between;
-  margin-bottom: 6px;
-  border: 2px inset #ddd;
-  padding: 4px 6px;
+  justify-content: space-around;
+  font-size: 23px;
+}
+
+.meter {
+  justify-content: center;
+  flex: 1;
+  gap: 9px;
 }
 
 output {
-  padding: 0 3px;
-  background: #260808;
-  font:
-    bold 22px/1.2 'Courier New',
-    monospace;
-  color: #ff5550;
+  font-weight: 950;
+  font-size: 26px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  position: relative;
+  border-radius: 50%;
+  border: 3px solid #196ac0;
+  width: 22px;
+  height: 22px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 7px;
+    border-bottom: 2px solid #196ac0;
+    border-left: 2px solid #196ac0;
+    width: 5px;
+    height: 7px;
+  }
 }
 
 .face {
-  border: 2px outset #eee;
-  width: 34px;
-  height: 32px;
-  background: silver;
+  box-shadow: 0 2px 0 #9bc3e1;
+  border-radius: 12px;
+  padding: 0;
+  width: 52px;
+  background: #dfefff;
+  font-size: 30px;
   line-height: 1;
 }
 
-p {
-  margin: 4px 0 0;
-  font-weight: bold;
-  font-size: 14px;
-  text-align: center;
+.mode {
+  flex: 1;
+  border-radius: 12px;
+  padding: 2px;
+  background: #dfedfb;
 }
 
-p:empty {
+.mode button {
+  flex: 1;
+  border-radius: 10px;
+  padding: 0 5px;
+}
+
+[aria-pressed='true'] {
+  box-shadow: 0 2px 3px #275e9a47;
+  background: #156bd4;
+  color: white;
+}
+
+.reveal-icon {
+  border-radius: 4px;
+  border: 2px solid currentcolor;
+  width: 16px;
+  height: 16px;
+  background: radial-gradient(circle, currentcolor 2px, transparent 3px);
+}
+
+.controls {
+  gap: 10px;
+}
+
+.zoom {
+  gap: 5px;
+  button {
+    border-radius: 12px;
+    padding: 0;
+    width: 44px;
+    background: #dfedfb;
+    font-weight: 800;
+    font-size: 26px;
+  }
+}
+
+p,
+.shortcuts {
+  flex: 1;
   margin: 0;
+  font-weight: 900;
+  font-size: 20px;
+  text-align: center;
+}
+.shortcuts {
+  display: none;
+  font-weight: 750;
+  font-size: 15px;
+}
+
+@media (hover: hover) {
+  button:enabled:hover,
+  summary:hover {
+    filter: brightness(0.94);
+  }
+}
+
+@media (any-pointer: fine) and (not (any-pointer: coarse)) {
+  .mode {
+    display: none;
+  }
+  .shortcuts {
+    display: block;
+  }
+}
+
+@media (width < 600px) {
+  :host {
+    height: 100%;
+  }
+}
+
+@media (height <= 500px) and (orientation: landscape) {
+  :host {
+    width: 100%;
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr) clamp(224px, 35%, 316px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+  }
+  mswp-game-main-minefield {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  nav {
+    align-self: end;
+    grid-row: 2;
+    gap: 4px;
+  }
+  .instruments {
+    grid-row: 3;
+  }
+  .back,
+  summary {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  .controls {
+    flex-direction: column;
+    align-self: start;
+    grid-row: 4;
+  }
+  .mode {
+    width: 100%;
+  }
+  .zoom {
+    width: 100%;
+  }
+  .zoom button {
+    flex: 1;
+  }
+  .meter {
+    font-size: 16px;
+    gap: 4px;
+  }
+  output {
+    font-size: 20px;
+  }
 }

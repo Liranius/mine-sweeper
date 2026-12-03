@@ -11,8 +11,9 @@ test('starts an easy game and cycles a cell through its marks', async ({ page })
   const cells = page.locator('mswp-game-main-minefield-cell button');
   await expect(cells).toHaveCount(81);
   const first = cells.first();
-  await expect(first).toHaveCSS('width', '24px');
-  await expect(first).toHaveCSS('height', '24px');
+  const bounds = (await first.boundingBox())!;
+  expect(bounds.width).toBeGreaterThanOrEqual(34);
+  expect(bounds.height).toBe(bounds.width);
   await expect(first).toBeInViewport({ ratio: 1 });
   await expect(cells.last()).toBeInViewport({ ratio: 1 });
   for (const mark of ['🚩', '?', '']) {
@@ -30,7 +31,7 @@ test('starts a custom game with the entered dimensions', async ({ page }) => {
   }
   await page.getByRole('spinbutton', { name: 'Width' }).fill('12');
   await page.getByRole('spinbutton', { name: 'Height' }).fill('10');
-  await page.getByRole('button', { name: 'Custom' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.locator('mswp-game-main-minefield-cell button')).toHaveCount(120);
 });
 
@@ -117,7 +118,7 @@ test('wins without flags, saves the preset time and restarts from the face', asy
 test('validates custom input and starts the densest board', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Custom' }).click();
-  const start = page.getByRole('button', { name: 'Custom' });
+  const start = page.getByRole('button', { name: 'Start game' });
   const mineCount = page.getByLabel('Mine Count');
   for (const invalid of ['', '0', '10.5', '65']) {
     await mineCount.fill(invalid);
@@ -139,7 +140,132 @@ test('validates custom input and starts the densest board', async ({ page }) => 
 test.describe('touch controls', () => {
   test.use({ hasTouch: true });
 
-  test('long presses flag cells and a double tap opens the neighbors', async ({ page }) => {
+  test('keeps touch mode separate from mouse actions and resets it on a new game', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Easy' }).tap();
+    const cells = page.locator('mswp-game-main-minefield-cell button');
+    const reveal = page.getByRole('button', { name: 'Reveal', exact: true });
+    const flag = page.getByRole('button', { name: 'Flag', exact: true });
+    await expect(reveal).toHaveAttribute('aria-pressed', 'true');
+    await flag.tap();
+    for (const i of [0, 1, 2]) await cells.nth(i).tap();
+    await expect(page.getByLabel('Remaining mines')).toHaveText('007');
+    await cells.first().tap();
+    await expect(cells.first()).toHaveText('?');
+    await cells.first().tap();
+    await expect(cells.first()).toHaveAccessibleName(/Unrevealed/);
+    await expect(page.getByLabel('Elapsed seconds')).toHaveText('000');
+    await cells.first().click();
+    await expect(cells.first()).toHaveClass(/open/);
+    await expect(cells.nth(1)).toHaveText('🚩');
+    await page.getByRole('button', { name: 'New game' }).tap();
+    await expect(reveal).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Remaining mines')).toHaveText('010');
+  });
+
+  test('chords a number in Flag mode only when the flag count matches', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Easy' }).tap();
+    const cells = page.locator('mswp-game-main-minefield-cell button');
+    await fixEasyMines(page);
+    await cells.nth(63).tap();
+    await page.getByRole('button', { name: 'Flag', exact: true }).tap();
+    await cells.nth(72).tap();
+    await cells.nth(63).tap();
+    await expect(cells.nth(54)).toHaveAccessibleName(/Unrevealed/);
+    await cells.nth(73).tap();
+    await cells.nth(63).tap();
+    await expect(cells.nth(54)).toHaveAccessibleName(/Empty/);
+  });
+
+  test('pans to all four corners and pinches without playing a turn', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Hard' }).tap();
+    const field = page.locator('mswp-game-main-minefield');
+    const cells = field.locator('button');
+    const rect = (await field.boundingBox())!;
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    const touch = await page.context().newCDPSession(page);
+    type Point = { x: number; y: number };
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+      ...points: Point[]
+    ) =>
+      touch.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+    const size = async () => (await cells.first().boundingBox())!.width;
+    expect(await size()).toBe(40);
+    await send('touchStart', { x, y });
+    await send('touchCancel');
+    await send('touchStart', { x, y });
+    await send('touchMove', { x: x + 10, y });
+    await send('touchEnd');
+    await page.getByRole('button', { name: 'Flag', exact: true }).tap();
+    const center = async () => {
+      const grid = (await field.locator('.tiles').boundingBox())!;
+      return { col: ((x - grid.x) * 30) / grid.width, row: ((y - grid.y) * 16) / grid.height };
+    };
+    const anchor = await center();
+    await send('touchStart', { x: x - 48, y }, { x: x + 48, y });
+    await send('touchMove', { x: x - 70, y }, { x: x + 70, y });
+    await send('touchEnd');
+    expect(await size()).toBeGreaterThan(50);
+    const scaled = await center();
+    expect(Math.abs(scaled.col - anchor.col)).toBeLessThan(0.1);
+    expect(Math.abs(scaled.row - anchor.row)).toBeLessThan(0.1);
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+    const previous = await size();
+    await zoomOut.tap();
+    expect(await size()).toBeLessThan(previous);
+    await zoomIn.tap();
+    expect(await size()).toBeCloseTo(previous);
+    const drag = async (dx: number, dy: number) => {
+      await send('touchStart', { x: x - dx / 2, y: y - dy / 2 });
+      await send('touchMove', { x: x + dx / 2, y: y + dy / 2 });
+      await send('touchEnd');
+    };
+    const goToCorner = async (right: boolean, bottom: boolean, index: number) => {
+      const dx = rect.width * 0.78 * (right ? -1 : 1);
+      const dy = rect.height * 0.78 * (bottom ? -1 : 1);
+      const repeats = Math.ceil(Math.max((30 * 64) / Math.abs(dx), (16 * 64) / Math.abs(dy)));
+      for (let i = 0; i < repeats; i++) await drag(dx, dy);
+      await expect(cells.nth(index)).toBeInViewport({ ratio: 1 });
+    };
+    await goToCorner(false, false, 0);
+    await goToCorner(true, false, 464);
+    await goToCorner(true, true, 479);
+    await goToCorner(false, true, 15);
+    await expect(field.locator('.open')).toHaveCount(0);
+    await expect(page.getByLabel('Remaining mines')).toHaveText('099');
+    await expect(page.getByLabel('Elapsed seconds')).toHaveText('000');
+    await expect(zoomIn).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.documentElement.scrollHeight <= innerHeight,
+      ),
+    ).toBe(true);
+    await cells.nth(15).tap();
+    await expect(cells.nth(15)).toHaveText('🚩');
+    await page.getByRole('button', { name: 'Reveal', exact: true }).tap();
+    await cells.nth(14).tap();
+    await page.setViewportSize({
+      width: rect.width < 400 ? 800 : 390,
+      height: rect.width < 400 ? 360 : 844,
+    });
+    await expect(cells.nth(15)).toHaveText('🚩');
+    await expect(cells.nth(14)).toHaveClass(/open/);
+    await expect(page.getByLabel('Elapsed seconds')).not.toHaveText('000');
+  });
+
+  test('long presses flag once and a single tap opens the neighbors', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Easy' }).tap();
     const cells = page.locator('mswp-game-main-minefield-cell button');
@@ -158,7 +284,6 @@ test.describe('touch controls', () => {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
     await expect(page.getByLabel('Remaining mines')).toHaveText('008');
-    await number.tap();
     await number.tap();
     await expect(cells.nth(54)).toHaveAccessibleName(/Empty/);
     await expect(page.getByText('Game over', { exact: true })).toHaveCount(0);

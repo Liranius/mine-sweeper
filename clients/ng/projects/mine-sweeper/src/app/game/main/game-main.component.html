@@ -1,7 +1,7 @@
-<div class="tools">
-  <button type="button" (click)="chooseDifficulty.emit()">Difficulty</button>
+<nav aria-label="Game">
+  <button class="back" type="button" (click)="chooseDifficulty.emit()">Difficulty</button>
   <details>
-    <summary>Best times</summary>
+    <summary><span aria-hidden="true">🏆</span> Best times</summary>
     <dl>
       @for (level of bestTimes.levels; track level) {
         <dt>{{ level }}</dt>
@@ -9,9 +9,12 @@
       }
     </dl>
   </details>
-</div>
+</nav>
 <div class="instruments">
-  <output aria-label="Remaining mines" aria-live="off">{{ counter(remainingMines) }}</output>
+  <div class="meter">
+    <span aria-hidden="true">🚩</span
+    ><output aria-label="Remaining mines" aria-live="off">{{ counter(remainingMines) }}</output>
+  </div>
   <button
     class="face"
     type="button"
@@ -21,12 +24,47 @@
   >
     {{ result === gameResult.Win ? '😎' : result === gameResult.Lose ? '😵' : '🙂' }}
   </button>
-  <output aria-label="Elapsed seconds" aria-live="off">{{ counter(seconds()) }}</output>
+  <div class="meter">
+    <span class="clock" aria-hidden="true"></span
+    ><output aria-label="Elapsed seconds" aria-live="off">{{ counter(seconds()) }}</output>
+  </div>
 </div>
 <mswp-game-main-minefield
+  #field
   [config]="board"
+  [flagMode]="flagMode"
   (played)="updateStatus($event)"
 ></mswp-game-main-minefield>
-<p role="status">
-  {{ result === gameResult.Win ? 'You won!' : result === gameResult.Lose ? 'Game over' : '' }}
-</p>
+<div class="controls">
+  @if (result) {
+    <p role="status">{{ result === gameResult.Win ? 'You won!' : 'Game over' }}</p>
+  } @else {
+    <div class="mode" role="group" aria-label="Touch controls">
+      <button type="button" [attr.aria-pressed]="!flagMode" (click)="flagMode = false">
+        <span class="reveal-icon" aria-hidden="true"></span>Reveal
+      </button>
+      <button type="button" [attr.aria-pressed]="flagMode" (click)="flagMode = true">
+        <span aria-hidden="true">🚩</span>Flag
+      </button>
+    </div>
+    <div class="shortcuts">Click to reveal · Right-click to flag</div>
+  }
+  <div class="zoom">
+    <button
+      type="button"
+      aria-label="Zoom out"
+      [disabled]="!field.viewport.canZoomOut()"
+      (click)="field.viewport.zoom(-1)"
+    >
+      −
+    </button>
+    <button
+      type="button"
+      aria-label="Zoom in"
+      [disabled]="!field.viewport.canZoomIn()"
+      (click)="field.viewport.zoom(1)"
+    >
+      +
+    </button>
+  </div>
+</div>

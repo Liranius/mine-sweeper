@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  OnDestroy,
-  Output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import {
   CellAction,
   CellOperation,
@@ -21,7 +14,7 @@ import { Point2d } from '../../../../../../../../shared/models/point-2d';
   styleUrls: ['./game-main-minefield-cell.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GameMainMinefieldCellComponent implements OnDestroy {
+export class GameMainMinefieldCellComponent {
   @Input() data: CellResultData = { state: CellState.Unrevealed };
   @Input() x = 0;
   @Input() y = 0;
@@ -33,8 +26,6 @@ export class GameMainMinefieldCellComponent implements OnDestroy {
   private chording = false;
   private suppressClick = false;
   private rightPressed = false;
-  private holdTimer?: number;
-  private lastTap = -Infinity;
 
   get number(): number {
     return this.data.state === CellState.Revealed ? this.data.result : 0;
@@ -86,6 +77,7 @@ export class GameMainMinefieldCellComponent implements OnDestroy {
   }
 
   click(event: MouseEvent): void {
+    if (event instanceof PointerEvent && ['touch', 'pen'].includes(event.pointerType)) return;
     if (!this.suppressClick || event.detail === 0) this.open();
   }
 
@@ -93,49 +85,10 @@ export class GameMainMinefieldCellComponent implements OnDestroy {
     if (this.number > 0) this.emit(CellOperation.RevealNeighbors);
   }
 
-  touchStart(): void {
-    this.cancelTouch();
-    this.holdTimer = window.setTimeout(() => {
-      this.holdTimer = undefined;
-      this.lastTap = -Infinity;
-      this.cycleMark();
-    }, 500);
-  }
-
-  touchMove(event: TouchEvent): void {
-    const touch = event.touches[0];
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (
-      !touch ||
-      touch.clientX < rect.left ||
-      touch.clientX >= rect.right ||
-      touch.clientY < rect.top ||
-      touch.clientY >= rect.bottom
-    )
-      this.cancelTouch();
-  }
-
-  touchEnd(event: TouchEvent): void {
-    event.preventDefault();
-    if (this.holdTimer === undefined) return;
-    this.cancelTouch();
-    const now = performance.now();
-    if (now - this.lastTap <= 300) {
-      this.chord();
-      this.lastTap = -Infinity;
-    } else {
-      this.open();
-      this.lastTap = now;
-    }
-  }
-
-  cancelTouch(): void {
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = undefined;
-  }
-
-  ngOnDestroy(): void {
-    this.cancelTouch();
+  tap(flagMode: boolean): void {
+    if (this.number > 0) this.chord();
+    else if (flagMode) this.cycleMark();
+    else this.open();
   }
 
   private open(): void {
@@ -144,7 +97,7 @@ export class GameMainMinefieldCellComponent implements OnDestroy {
     }
   }
 
-  private cycleMark(): void {
+  cycleMark(): void {
     switch (this.data.state) {
       case CellState.Unrevealed:
         this.emit(CellOperation.Flag);

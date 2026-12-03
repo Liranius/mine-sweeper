@@ -1,33 +1,248 @@
 :host {
   display: block;
-  padding: 14px;
+  margin: auto;
+  padding-bottom: 5dvh;
   max-width: 100%;
-  width: 220px;
-  font-size: 14px;
+  width: 388px;
 }
 
-h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
+header {
+  margin-bottom: clamp(22px, 5dvh, 42px);
+  text-align: center;
+}
+
+img {
+  margin-bottom: -5px;
+  max-height: 16dvh;
+  width: auto;
+  height: 116px;
+}
+
+h1 {
+  margin: 0;
+  font-weight: 1000;
+  font-size: clamp(36px, 11vmin, 60px);
+  line-height: 1.1;
+  color: white;
+  letter-spacing: -0.055em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.13em #133866;
+  text-shadow:
+    0 0.09em #133866,
+    0 0.14em #467abe;
 }
 
 .choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 14px;
 }
 
-label {
+button,
+form {
+  box-shadow:
+    0 4px 0 #3478b4,
+    0 8px 16px #193d7729,
+    inset 0 -4px #d8eeff;
+  border-radius: 18px;
+  border: 2px solid #316fa8;
+  background: linear-gradient(white, #f2faff);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  min-height: 48px;
+  font-weight: 900;
+  font-size: 19px;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.choices button {
+  position: relative;
+  padding-right: 48px;
+  height: clamp(58px, 9dvh, 74px);
+  gap: 16px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 22px;
+    border: solid #477fb4;
+    border-width: 3px 3px 0 0;
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+  }
+}
+
+.name {
+  text-transform: capitalize;
+}
+
+.stats {
+  margin-left: auto;
+  font-weight: 750;
+  font-size: 15px;
+  color: #48698d;
+  white-space: nowrap;
+}
+
+.flag {
+  position: relative;
+  flex: 0 0 26px;
+  height: 27px;
+  background:
+    linear-gradient(#23456b 0 0) 5px 0 / 3px 100% no-repeat,
+    linear-gradient(#23456b 0 0) left bottom / 14px 3px no-repeat;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 8px;
+    width: 20px;
+    height: 16px;
+    background: var(--flag);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+}
+
+.easy {
+  --flag: #0ab581;
+}
+.normal {
+  --flag: #ffa313;
+}
+.hard {
+  --flag: #fa4761;
+}
+
+.sliders {
+  position: relative;
+  width: 26px;
+  height: 23px;
+  background: repeating-linear-gradient(transparent 0 3px, #447bb9 3px 6px, transparent 6px 9px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 5px;
+    box-shadow:
+      10px 9px #447bb9,
+      0 18px #447bb9;
+    border-radius: 50%;
+    width: 7px;
+    height: 7px;
+    background: #447bb9;
+  }
+}
+
+form {
+  padding: 22px;
+}
+
+h2 {
+  margin-bottom: 18px;
+  font-weight: 900;
+  font-size: 23px;
+}
+
+label,
+.actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-top: 12px;
+  gap: 10px;
 }
 
 input {
-  width: 70px;
+  border-radius: 10px;
+  border: 2px solid #b9d6eb;
+  padding: 8px 12px;
+  width: 44%;
+  height: 46px;
+  color: inherit;
 }
 
 p {
-  font-size: 12px;
+  margin: 10px 0;
+  font-size: 14px;
+  color: #b02547;
+}
+
+.actions {
+  margin: 20px 0 4px;
+  button {
+    justify-content: center;
+    flex: 1;
+    border-radius: 12px;
+    padding: 6px;
+    font-size: 16px;
+  }
+}
+
+button[type='submit'] {
+  box-shadow: 0 4px #125799;
+  background: #1675de;
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  button:enabled:hover {
+    transform: translateY(-2px);
+  }
+}
+
+button:enabled:active {
+  box-shadow: 0 1px #3478b4;
+  transform: translateY(3px);
+}
+
+@media (width <= 400px) {
+  .choices button {
+    padding: 0 33px 0 12px;
+    font-size: 17px;
+    gap: 10px;
+  }
+  .choices button::after {
+    right: 15px;
+  }
+  .stats {
+    font-size: 14px;
+  }
+}
+
+@media (height < 500px) and (orientation: landscape) {
+  :host {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    width: 720px;
+    gap: 24px;
+  }
+  header {
+    flex: 1;
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(28px, 8vmin, 42px);
+  }
+  .choices,
+  form {
+    flex: 1.5;
+  }
+  .choices {
+    gap: 10px;
+  }
+  .choices button {
+    height: 52px;
+  }
 }
