@@ -1,5 +1,13 @@
 <nav aria-label="Game">
-  <button class="back" type="button" (click)="chooseDifficulty.emit()">Difficulty</button>
+  <button
+    class="back"
+    type="button"
+    [class.update-ready]="updateReady"
+    [attr.title]="updateReady ? 'Update ready on the difficulty screen' : null"
+    (click)="chooseDifficulty.emit()"
+  >
+    Difficulty
+  </button>
   <details>
     <summary><span aria-hidden="true">🏆</span> Best times</summary>
     <dl>

@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   signal,
+  SimpleChanges,
 } from '@angular/core';
 import {
   CellOperationResult,
@@ -32,6 +33,7 @@ import { BestTimesService } from '../../core/services/best-times.service';
 })
 export class GameMainComponent implements OnChanges, OnDestroy {
   @Input() config?: PresetLevel | GameConfig;
+  @Input() updateReady = false;
   @Output() readonly chooseDifficulty = new EventEmitter<void>();
   board?: GameConfig;
   flagMode = false;
@@ -49,8 +51,8 @@ export class GameMainComponent implements OnChanges, OnDestroy {
     readonly bestTimes: BestTimesService,
   ) {}
 
-  ngOnChanges(): void {
-    this.restart();
+  ngOnChanges(changes: SimpleChanges<GameMainComponent>): void {
+    if (changes.config) this.restart();
   }
 
   restart(event?: Event): void {

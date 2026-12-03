@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 
 test('the production preview mounts the game only under /minesweeper/', async ({ request }) => {
   const redirect = await request.get('/minesweeper?launch=1', { maxRedirects: 0 });
@@ -58,6 +59,61 @@ test('offers an installable app and starts a fresh game offline', async ({ page,
   await expect(cells).toHaveCount(81);
   await cells.first().click();
   await expect(cells.first()).toHaveClass(/open/);
+});
+
+test('offers a cached update without interrupting a game', async ({ page, context, request }) => {
+  await page.goto('./');
+  const easy = page.getByRole('button', { name: 'Easy' });
+  const update = page.getByRole('button', { name: 'Update now' });
+  const back = page.getByRole('button', { name: 'Difficulty' });
+  await expect(easy).toBeVisible();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.evaluate(async () => {
+    await fetch('manifest.webmanifest');
+  });
+  await expect(update).toHaveCount(0);
+  await easy.click();
+  const cells = page.locator('mswp-game-main-minefield-cell button');
+  await cells.first().click({ button: 'right' });
+  await cells.last().click();
+  await expect(cells.first()).toHaveText('🚩');
+  await expect(cells.last()).toHaveClass(/open/);
+
+  // Publish a second index and matching manifest only to this context's real worker.
+  const manifest = await (await request.get('ngsw.json')).json();
+  const html = (await (await request.get('index.html')).text()).replace(
+    '<head>',
+    '<head><meta name="test-release" content="2">',
+  );
+  manifest.hashTable[manifest.index] = createHash('sha1').update(html).digest('hex');
+  await context.route('**/minesweeper/index.html*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: html }),
+  );
+  await context.route('**/minesweeper/ngsw.json*', (route) => route.fulfill({ json: manifest }));
+  await context.setOffline(true);
+  await context.setOffline(false);
+
+  await expect(back).toHaveAccessibleDescription('Update ready on the difficulty screen');
+  await expect(cells.first()).toHaveText('🚩');
+  await expect(cells.last()).toHaveClass(/open/);
+  await expect(page.getByLabel('Elapsed seconds')).not.toHaveText('000');
+  await expect(update).toHaveCount(0);
+  await back.click();
+  await expect(update).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Custom' }).click();
+  await expect(update).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Later' }).click();
+  await expect(update).toHaveCount(0);
+  await easy.click();
+  await back.click();
+
+  await context.unrouteAll();
+  await context.setOffline(true);
+  await update.click();
+  await expect(page.locator('meta[name="test-release"]')).toHaveAttribute('content', '2');
+  await expect(easy).toBeVisible();
+  await expect(update).toHaveCount(0);
 });
 
 async function checkOfflineIcons(
