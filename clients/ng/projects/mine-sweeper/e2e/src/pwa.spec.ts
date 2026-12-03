@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
 test('the production preview mounts the game only under /minesweeper/', async ({ request }) => {
@@ -10,7 +10,7 @@ test('the production preview mounts the game only under /minesweeper/', async ({
 });
 
 test('offers an installable app and starts a fresh game offline', async ({ page, context }) => {
-  await page.goto('./');
+  const cachedManifest = await openFirstVisit(page);
   await expect(page.getByRole('button', { name: 'Easy' })).toBeVisible();
   const appUrl = page.url();
   expect(new URL(appUrl).pathname).toBe('/minesweeper/');
@@ -28,15 +28,6 @@ test('offers an installable app and starts a fresh game offline', async ({ page,
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toBe(appUrl);
   expect((await session.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
 
-  // A response from the worker waits for its initial prefetch before we disconnect.
-  const manifestResponse = page.waitForResponse(
-    (response) =>
-      response.url() === new URL('manifest.webmanifest', appUrl).href &&
-      response.fromServiceWorker(),
-  );
-  const cachedManifest = await page.evaluate(async () =>
-    (await fetch('manifest.webmanifest')).json(),
-  );
   expect(cachedManifest.display).toBe('standalone');
   expect(cachedManifest.icons).toEqual(
     expect.arrayContaining(
@@ -47,7 +38,6 @@ test('offers an installable app and starts a fresh game offline', async ({ page,
       ),
     ),
   );
-  expect((await manifestResponse).ok()).toBe(true);
   await page.close();
   await context.setOffline(true);
   const offline = await context.newPage();
@@ -61,16 +51,29 @@ test('offers an installable app and starts a fresh game offline', async ({ page,
   await expect(cells.first()).toHaveClass(/open/);
 });
 
-test('offers a cached update without interrupting a game', async ({ page, context, request }) => {
-  await page.goto('./');
+test('notifies an idle first visit on the hourly check without a reload', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  await openFirstVisit(page);
+  const update = page.getByRole('button', { name: 'Update now' });
+  await expect(update).toHaveCount(0);
+  await publishUpdate(context);
+  await page.clock.fastForward(60 * 60 * 1000);
+  await expect(update).toBeVisible();
+  await expect(page.locator('meta[name="test-release"]')).toHaveCount(0);
+});
+
+test('offers a cached update on reconnect without interrupting a game', async ({
+  page,
+  context,
+}) => {
+  await openFirstVisit(page);
   const easy = page.getByRole('button', { name: 'Easy' });
   const update = page.getByRole('button', { name: 'Update now' });
   const back = page.getByRole('button', { name: 'Difficulty' });
   await expect(easy).toBeVisible();
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await page.evaluate(async () => {
-    await fetch('manifest.webmanifest');
-  });
   await expect(update).toHaveCount(0);
   await easy.click();
   const cells = page.locator('mswp-game-main-minefield-cell button');
@@ -79,17 +82,7 @@ test('offers a cached update without interrupting a game', async ({ page, contex
   await expect(cells.first()).toHaveText('🚩');
   await expect(cells.last()).toHaveClass(/open/);
 
-  // Publish a second index and matching manifest only to this context's real worker.
-  const manifest = await (await request.get('ngsw.json')).json();
-  const html = (await (await request.get('index.html')).text()).replace(
-    '<head>',
-    '<head><meta name="test-release" content="2">',
-  );
-  manifest.hashTable[manifest.index] = createHash('sha1').update(html).digest('hex');
-  await context.route('**/minesweeper/index.html*', (route) =>
-    route.fulfill({ contentType: 'text/html', body: html }),
-  );
-  await context.route('**/minesweeper/ngsw.json*', (route) => route.fulfill({ json: manifest }));
+  await publishUpdate(context);
   await context.setOffline(true);
   await context.setOffline(false);
 
@@ -115,6 +108,34 @@ test('offers a cached update without interrupting a game', async ({ page, contex
   await expect(easy).toBeVisible();
   await expect(update).toHaveCount(0);
 });
+
+async function openFirstVisit(page: Page) {
+  // Observe the app's own request after prefetch. A test fetch would register the tab
+  // with Angular and hide missing update notifications on an untouched first visit.
+  const manifest = page.waitForResponse(
+    (response) =>
+      response.fromServiceWorker() &&
+      new URL(response.url()).pathname === '/minesweeper/manifest.webmanifest',
+  );
+  await page.goto('./');
+  const response = await manifest;
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+
+async function publishUpdate(context: BrowserContext) {
+  // Publish a second index and matching manifest only to this context's real worker.
+  const manifest = await (await context.request.get('ngsw.json')).json();
+  const html = (await (await context.request.get('index.html')).text()).replace(
+    '<head>',
+    '<head><meta name="test-release" content="2">',
+  );
+  manifest.hashTable[manifest.index] = createHash('sha1').update(html).digest('hex');
+  await context.route('**/minesweeper/index.html*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: html }),
+  );
+  await context.route('**/minesweeper/ngsw.json*', (route) => route.fulfill({ json: manifest }));
+}
 
 async function checkOfflineIcons(
   page: Page,

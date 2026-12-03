@@ -23,6 +23,22 @@ export class GameComponent {
       if (event.type === 'VERSION_READY') this.readyVersion.set(event.latestVersion.hash);
     });
 
+    // On a first visit the worker claims the page after navigation. Angular needs an
+    // intercepted request to associate this tab with a version and send VERSION_READY.
+    const worker = navigator.serviceWorker;
+    if (!worker.controller) {
+      fromEvent(worker, 'controllerchange')
+        .pipe(
+          first(() => !!worker.controller),
+          takeUntilDestroyed(),
+        )
+        .subscribe(() => {
+          void fetch('manifest.webmanifest').catch(() => {
+            // The next controlled request can establish the association.
+          });
+        });
+    }
+
     // Navigation already checks for updates. Also cover long-lived and resumed games.
     inject(ApplicationRef)
       .isStable.pipe(
@@ -37,7 +53,7 @@ export class GameComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        if (document.hidden || !navigator.onLine || !navigator.serviceWorker?.controller) return;
+        if (document.hidden || !navigator.onLine || !worker.controller) return;
         void updates.checkForUpdate().catch(() => {
           // A failed check can wait until the next resume, reconnect or periodic check.
         });
