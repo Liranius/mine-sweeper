@@ -23,6 +23,7 @@ export class GameMainMinefieldCellComponent {
   @Output() readonly reveal = new EventEmitter<CellAction>();
   @Output() readonly preview = new EventEmitter<Point2d | undefined>();
   readonly cellState = CellState;
+  protected mousePressed = false;
   private chording = false;
   private suppressClick = false;
   private rightPressed = false;
@@ -48,6 +49,7 @@ export class GameMainMinefieldCellComponent {
   }
 
   mouseDown(event: MouseEvent): void {
+    this.mousePressed = true;
     this.suppressClick = false;
     this.rightPressed = event.button === 2;
     if (event.buttons === 3 || event.button === 1) {
@@ -59,6 +61,7 @@ export class GameMainMinefieldCellComponent {
   }
 
   mouseUp(event: MouseEvent): void {
+    this.mousePressed = false;
     if (this.chording) {
       this.cancelMouse();
       this.chord();
@@ -69,6 +72,7 @@ export class GameMainMinefieldCellComponent {
   }
 
   cancelMouse(): void {
+    this.mousePressed = false;
     this.rightPressed = false;
     if (this.chording) {
       this.chording = false;

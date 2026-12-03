@@ -22,7 +22,7 @@ import { GameService } from '../../../core/services/game.service';
 import { BoardViewport } from './board-viewport';
 import { GameMainMinefieldCellComponent } from './cell/game-main-minefield-cell.component';
 
-const LONG_PRESS_MS = 250;
+const LONG_PRESS_MS = 180;
 
 @Component({
   standalone: false,
@@ -54,7 +54,7 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
   private readonly observer = new ResizeObserver(() => {
     if (this.config) this.viewport.fit(this.config);
   });
-  private pending?: GameMainMinefieldCellComponent;
+  protected touchedTile?: GameMainMinefieldCellComponent;
   private holdTimer?: number;
 
   constructor(private readonly gameService: GameService) {
@@ -84,10 +84,15 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
     this.element.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (!tile || this.gameResult || this.pointers.size !== 1 || !event.isPrimary) return;
-    this.pending = tile;
+    this.touchedTile = tile;
+    const isTouch = event.pointerType === 'touch';
     this.holdTimer = window.setTimeout(() => {
-      this.cancelTap();
+      // Consume the tap but keep the tile depressed until release.
+      this.holdTimer = undefined;
+      if (this.gameResult || tile.locked) return;
+      const placingFlag = tile.data.state === CellState.Unrevealed;
       tile.cycleMark();
+      if (isTouch && placingFlag) navigator.vibrate?.(10);
     }, LONG_PRESS_MS);
   }
 
@@ -98,7 +103,7 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     // Keep the original contact point until the movement threshold is crossed.
-    if (this.pending && Math.hypot(dx, dy) <= 8) return;
+    if (this.touchedTile && Math.hypot(dx, dy) <= 8) return;
     this.cancelTap();
     if (this.pointers.size === 1) {
       this.viewport.pan(dx, dy);
@@ -112,7 +117,7 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
   pointerUp(event: PointerEvent): void {
     if (!this.pointers.has(event.pointerId)) return;
     this.pointerMove(event);
-    const tile = this.pending;
+    const tile = this.holdTimer === undefined ? undefined : this.touchedTile;
     this.cancelPointer(event);
     tile?.tap(this.flagMode);
   }
@@ -123,7 +128,7 @@ export class GameMainMinefieldComponent implements OnChanges, OnDestroy {
 
   cancelTap(): void {
     window.clearTimeout(this.holdTimer);
-    this.pending = undefined;
+    this.touchedTile = undefined;
     this.holdTimer = undefined;
   }
 

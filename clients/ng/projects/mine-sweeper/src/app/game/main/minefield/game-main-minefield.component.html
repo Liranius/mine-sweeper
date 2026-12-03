@@ -6,6 +6,7 @@
           <mswp-game-main-minefield-cell
             #tile
             (pointerdown)="pointerDown($event, tile)"
+            [class.touch-pressed]="touchedTile === tile"
             [x]="x"
             [y]="y"
             [data]="cell"

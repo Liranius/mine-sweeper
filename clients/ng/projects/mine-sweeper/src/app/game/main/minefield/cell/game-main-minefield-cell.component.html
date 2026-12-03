@@ -6,7 +6,8 @@
   [attr.data-ending]="data.ending"
   [class.open]="data.state === cellState.Revealed || data.ending === 'wrong-flag'"
   [class.pressed]="
-    pressed && (data.state === cellState.Unrevealed || data.state === cellState.Marked)
+    mousePressed ||
+    (pressed && (data.state === cellState.Unrevealed || data.state === cellState.Marked))
   "
   (mousedown)="mouseDown($event)"
   (mouseup)="mouseUp($event)"

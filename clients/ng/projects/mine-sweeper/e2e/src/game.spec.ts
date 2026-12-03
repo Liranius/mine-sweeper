@@ -428,6 +428,13 @@ test.describe('touch controls', () => {
   test('long presses flag once and a single tap opens the neighbors', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.goto('./');
+    const vibrations: number[] = [];
+    await page.exposeFunction('recordVibration', (ms: number) => vibrations.push(ms));
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'vibrate', {
+        value: Reflect.get(window, 'recordVibration'),
+      });
+    });
     await page.getByRole('button', { name: 'Easy' }).tap();
     const cells = page.locator('mswp-game-main-minefield-cell button');
     const number = cells.nth(63);
@@ -436,20 +443,43 @@ test.describe('touch controls', () => {
     await expect(number).toHaveText('2');
     const touch = await page.context().newCDPSession(page);
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    const first = cells.first();
+    const rect = (await first.boundingBox())!;
+    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.clock.runFor(32);
+    await expect(first).not.toHaveCSS('transform', 'none');
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: point.x + 12, y: point.y }],
+    });
+    await page.clock.runFor(32);
+    await expect(first).toHaveCSS('transform', 'none');
+    await page.clock.runFor(200);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(first).toHaveAccessibleName(/Unrevealed/);
+    expect(vibrations).toEqual([]);
     for (const mine of [cells.nth(72), cells.nth(73)]) {
       const bounds = (await mine.boundingBox())!;
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }],
       });
-      await page.clock.runFor(249);
+      await page.clock.runFor(32);
+      await expect(mine).not.toHaveCSS('transform', 'none');
+      await page.clock.runFor(147);
       await expect(mine).toHaveAccessibleName(/Unrevealed/);
-      await page.clock.runFor(17); // Cross 250 ms and let the next frame render.
+      await page.clock.runFor(17); // Cross 180 ms and let the next frame render.
       await expect(mine).toHaveText('🚩');
       await page.clock.runFor(500);
+      await expect(mine).not.toHaveCSS('transform', 'none');
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.clock.runFor(32);
+      await expect(mine).toHaveCSS('transform', 'none');
+      await expect(mine).toHaveText('🚩');
     }
     await page.clock.resume();
+    expect(vibrations).toEqual([10, 10]);
     await expect(page.getByLabel('Remaining mines')).toHaveText('008');
     await number.tap();
     await expect(cells.nth(54)).toHaveAccessibleName(/Empty/);

@@ -35,12 +35,19 @@ button:disabled {
 
 .open,
 .pressed,
-button:enabled:active {
+button:enabled:focus-visible:active {
   box-shadow: none;
   border-radius: 0;
   border-width: 0 1px 1px 0;
   border-color: #b2cde6;
   background: #e8f4ff;
+}
+
+:host(.touch-pressed) button:enabled:not(.open) {
+  box-shadow: inset 0 3px 4px #113c7e80;
+  border-color: #174f91;
+  background: #3487d4;
+  transform: translateY(1px) scale(0.96);
 }
 
 button:focus-visible {
