@@ -36,6 +36,15 @@ def require_success(run):
     return run
 
 
+def release_sequence(run_number, base):
+    # GitHub restarts workflow counters when a repository is recreated. The
+    # receiver orders releases across repositories, then by retry attempt.
+    base = base or "0"
+    if not base.isascii() or not base.isdecimal() or len(base) > 18:
+        raise SystemExit("Invalid release sequence base")
+    return int(base) + run_number
+
+
 def wait_for_quality(repo, sha):
     started = monotonic()
     previous = None
@@ -68,10 +77,11 @@ def main():
         require_success(run)
     else:
         run = wait_for_quality(repo, sha)
+    sequence = release_sequence(run["run_number"], os.getenv("RELEASE_SEQUENCE_BASE"))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print(f"id={run['id']}", file=output)
         print(f"sha={run['head_sha']}", file=output)
-        print(f"number={run['run_number']}", file=output)
+        print(f"number={sequence}", file=output)
         print(f"attempt={run['run_attempt']}", file=output)
 
 

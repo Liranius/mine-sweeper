@@ -40,6 +40,14 @@ done
 output=$(python3 scripts/publish.py "$archive" 2>&1) || { echo "Loopback publish failed" >&2; exit 1; }
 [[ $output == "Release transfer completed. Verifying the public site next." ]]
 diff -qr clients/ng/dist/mine-sweeper "$DEPLOY_ROOT/current/"
+active=$(readlink "$DEPLOY_ROOT/current")
+python3 scripts/publish.py "$archive"
+[[ $(readlink "$DEPLOY_ROOT/current") == "$active" ]]
+if output=$(QUALITY_SHA=$(printf '%040d' 0) python3 scripts/publish.py "$archive" 2>&1); then
+  echo "Stale deployment was reported as active" >&2
+  exit 1
+fi
+[[ $output == "The server did not confirm activation of the requested revision" ]]
 if output=$(QUALITY_RUN_NUMBER=$((QUALITY_RUN_NUMBER + 1)) python3 scripts/publish.py /dev/null 2>&1); then
   echo "Empty deployment unexpectedly succeeded" >&2
   exit 1

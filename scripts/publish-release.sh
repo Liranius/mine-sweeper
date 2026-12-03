@@ -32,6 +32,10 @@ if [[ -L current ]]; then
     echo "Unrecognized current release." >&2
     exit 1
   fi
+  if [[ $live == "releases/$run-$attempt-$sha-"* ]]; then
+    echo "Published $sha"
+    exit 0
+  fi
   if (( BASH_REMATCH[1] > run || (BASH_REMATCH[1] == run && BASH_REMATCH[2] >= attempt) )); then
     echo "Keeping active release (requested run $run attempt $attempt)."
     exit 0

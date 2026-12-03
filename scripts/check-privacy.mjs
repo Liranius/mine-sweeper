@@ -100,7 +100,8 @@ switch (process.argv[2]) {
     break;
   case '--ci': {
     const base = process.env.PRIVACY_BASE;
-    const range = base && !/^0+$/.test(base) ? [base + '..HEAD'] : ['-1', 'HEAD'];
+    // An all-zero base marks the first push, including imported history.
+    const range = !base ? ['-1', 'HEAD'] : /^0+$/.test(base) ? ['HEAD'] : [base + '..HEAD'];
     const revisions = git('rev-list', ...range)
       .trim()
       .split('\n')

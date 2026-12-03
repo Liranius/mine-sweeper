@@ -60,6 +60,8 @@ pnpm --filter ng start
 
 默认手动发布。在 **Settings → Secrets and variables → Actions → Variables** 将**仓库变量** `DEPLOY_ON_PUSH` 设为 `true` 后，每次推送到 `master` 的 Frontend quality 成功完成时，Release 会自动发布该次运行的产物。
 
+仓库重建或质量工作流重新计数时，在首次发布前把仓库变量 `RELEASE_SEQUENCE_BASE` 设为服务器当前已激活的发布序号，此后保持该值固定。发布序号等于该基数加上质量工作流的运行序号。首次部署到空目录时可以留空，默认基数为零。
+
 每次发布先在临时目录解压，再原子切换发布目录内的 `current` 链接。传输或解包失败会保留上一个版本。已发布的版本位于同目录下的 `releases/`。
 
 ## 开发与验证

@@ -2,7 +2,8 @@ import json
 import unittest
 from unittest.mock import patch
 
-from find_quality_run import wait_for_quality
+from find_quality_run import release_sequence, wait_for_quality
+from publish import confirmed
 
 
 REPO, SHA = "example/game", "a" * 64
@@ -14,6 +15,23 @@ SUCCESS = dict(
 
 
 class FindQualityRunTests(unittest.TestCase):
+    def test_legacy_receiver_must_confirm_the_exact_revision(self):
+        message = f"Keeping active release releases/16-2-{SHA}-example".encode()
+        self.assertTrue(confirmed(message, "16", "2", SHA))
+        self.assertFalse(confirmed(message, "1", "2", SHA))
+        self.assertFalse(confirmed(message, "16", "1", SHA))
+        self.assertFalse(confirmed(message, "16", "2", "b" * 64))
+        self.assertTrue(confirmed(f"Published {SHA} at example".encode(), "16", "2", SHA))
+
+    def test_release_order_survives_a_new_repository(self):
+        self.assertEqual(release_sequence(1, None), 1)
+        self.assertEqual(release_sequence(1, ""), 1)
+        self.assertEqual(release_sequence(1, "42"), 43)
+        self.assertEqual(release_sequence(2, "42"), 44)
+        for invalid in ("-1", "abc", "0.5", "1" * 20):
+            with self.subTest(base=invalid), self.assertRaises(SystemExit):
+                release_sequence(1, invalid)
+
     def test_finds_current_build_before_github_indexes_its_branch(self):
         def api(args):
             runs = [] if "branch=master" in args else [SUCCESS]

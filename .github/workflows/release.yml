@@ -39,6 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          RELEASE_SEQUENCE_BASE: ${{ vars.RELEASE_SEQUENCE_BASE }}
         run: python3 scripts/find_quality_run.py
 
   package:
