@@ -14,6 +14,7 @@ import {
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent {
+  readonly title = 'Minesweeper';
   readonly levels = ['easy', 'normal', 'hard'] as const;
   readonly presets = GameService.Preset;
   customConfig: GameConfig = { width: 9, height: 9, mineCount: 10 };

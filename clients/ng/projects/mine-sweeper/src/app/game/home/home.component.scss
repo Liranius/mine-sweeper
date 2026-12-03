@@ -19,17 +19,27 @@ img {
 }
 
 h1 {
+  position: relative;
   margin: 0;
   font-weight: 1000;
   font-size: clamp(36px, 11vmin, 60px);
   line-height: 1.1;
   color: white;
   letter-spacing: -0.055em;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.13em #133866;
-  text-shadow:
-    0 0.09em #133866,
-    0 0.14em #467abe;
+  isolation: isolate;
+
+  // Some WebViews paint the stroke over the fill even with paint-order: stroke fill.
+  &::before {
+    content: attr(aria-label);
+    position: absolute;
+    color: #133866;
+    inset: 0;
+    z-index: -1;
+    -webkit-text-stroke: 0.13em #133866;
+    text-shadow:
+      0 0.09em #133866,
+      0 0.14em #467abe;
+  }
 }
 
 .choices {

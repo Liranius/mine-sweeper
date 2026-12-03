@@ -1,6 +1,6 @@
 <header>
   <img src="assets/mine.webp" alt="" width="164" height="98" />
-  <h1>Minesweeper</h1>
+  <h1 [attr.aria-label]="title">{{ title }}</h1>
 </header>
 @if (!isSettingCustomGame) {
   <div class="choices">
