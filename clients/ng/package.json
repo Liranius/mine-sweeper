@@ -15,8 +15,8 @@
     "typecheck": "ngc --noEmit -p projects/mine-sweeper/tsconfig.app.json && tsc --noEmit -p projects/mine-sweeper/tsconfig.spec.json && tsc --noEmit -p projects/mine-sweeper/e2e",
     "format": "pnpm -w run format",
     "format:check": "pnpm -w run format:check",
-    "lint": "ng lint && stylelint \"projects/**/*.scss\"",
-    "check": "pnpm run check:env && pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:ci && pnpm run build:prod",
+    "lint": "pnpm -w run lint:ox && pnpm -w run lint:repo && ng lint && stylelint \"projects/**/*.scss\"",
+    "check": "pnpm run check:env && pnpm run format:check && pnpm run lint && pnpm -w run typecheck:repo && pnpm run typecheck && pnpm -w run test:repo && pnpm run test:ci && pnpm run build:prod",
     "e2e": "pnpm run build:prod && pnpm run e2e:dist",
     "e2e:dist": "playwright test --config projects/mine-sweeper/e2e/playwright.config.ts",
     "check:ci": "pnpm run check && pnpm run e2e:dist"
@@ -46,6 +46,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "angular-eslint": "22.8.0",
     "eslint": "10.16.0",
+    "eslint-plugin-oxlint": "1.82.0",
     "playwright": "1.65.2",
     "postcss": "8.5.34",
     "serve-static": "2.2.1",

@@ -1,5 +1,7 @@
 import js from '@eslint/js';
 import angular from 'angular-eslint';
+import oxlint from 'eslint-plugin-oxlint';
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
@@ -39,4 +41,7 @@ export default defineConfig([
     files: ['**/*.js'],
     languageOptions: { sourceType: 'commonjs', globals: { __dirname: 'readonly' } },
   },
+  ...oxlint.buildFromOxlintConfigFile(
+    fileURLToPath(new URL('../../.oxlintrc.json', import.meta.url)),
+  ),
 ]);

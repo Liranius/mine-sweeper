@@ -2,6 +2,7 @@ name: Frontend quality
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [master]
   workflow_dispatch:
@@ -13,29 +14,49 @@ jobs:
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      verified_sha: ${{ steps.verify.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        id: pnpm
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        id: node
         with:
           node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - name: Check tracked files and incoming commits for sensitive information
+        id: privacy
         env:
           PRIVACY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/check-privacy.mjs --ci
       - run: pnpm --filter ng run check:env
+        id: environment
       - run: pnpm install --frozen-lockfile
+        id: install
+      - name: Check all incoming PR commit messages
+        id: commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-commits.mjs
       - run: pnpm --filter ng exec playwright install --with-deps chromium
+        id: browser
       - run: pnpm run check:ci
+        id: checks
       - name: Test release build selection
+        id: release
         run: python3 -B -m unittest discover -s scripts -p test_find_quality_run.py
       - run: pnpm run verify:failures
+        id: failures
       - name: Save the tested site
+        id: site
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -44,6 +65,12 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
+      - name: Require every applicable step and the checked-out revision
+        id: verify
+        if: always()
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: node scripts/verify-quality.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
         with:
@@ -62,4 +89,7 @@ jobs:
       - name: Require successful frontend checks
         env:
           QUALITY_RESULT: ${{ needs.quality.result }}
-        run: test "$QUALITY_RESULT" = success
+          VERIFIED_SHA: ${{ needs.quality.outputs.verified_sha }}
+        run: |
+          test "$QUALITY_RESULT" = success
+          test "$VERIFIED_SHA" = "$GITHUB_SHA"
