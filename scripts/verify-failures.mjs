@@ -76,7 +76,14 @@ function checkPrivacy() {
   git('add', '--', 'privacy.txt');
   git('commit', '-q', '-m', 'Temporary fixture');
   git('rm', '-q', 'privacy.txt');
-  git('commit', '-q', '-m', 'Remove fixture');
+  git('commit', '-q', '-m', 'test: remove fixture');
+  env.HEAD_SHA = git('rev-parse', 'HEAD').trim();
+  env.BASE_SHA = before;
+  run('node scripts/check-commits.mjs', [
+    'Commitlint failed for ' + git('rev-parse', 'HEAD~1').trim(),
+  ]);
+  env.BASE_SHA = git('rev-parse', 'HEAD~1').trim();
+  run('node scripts/check-commits.mjs');
   env.PRIVACY_BASE = before;
   try {
     run('node scripts/check-privacy.mjs --ci', ['Privacy check failed', 'deployment setting']);
@@ -86,6 +93,45 @@ function checkPrivacy() {
   run('node scripts/check-privacy.mjs --ci');
 }
 
+function checkQualityGate() {
+  const required = [
+    'checkout',
+    'pnpm',
+    'node',
+    'privacy',
+    'environment',
+    'install',
+    'commits',
+    'browser',
+    'checks',
+    'release',
+    'failures',
+  ];
+  const steps = Object.fromEntries(required.map((id) => [id, { outcome: 'success' }]));
+  const command = 'node scripts/verify-quality.mjs';
+  const head = git('rev-parse', 'HEAD').trim();
+  const original = { ...env };
+  try {
+    env.GITHUB_EVENT_NAME = 'pull_request';
+    env.GITHUB_OUTPUT = join(sandbox, 'gate-output.txt');
+    env.GITHUB_SHA = head;
+    for (const outcome of ['cancelled', 'failure', 'skipped', undefined]) {
+      env.STEP_RESULTS = JSON.stringify({ ...steps, commits: outcome && { outcome } });
+      run(command, ['Required steps did not succeed: commits']);
+    }
+    env.STEP_RESULTS = JSON.stringify(steps);
+    env.GITHUB_SHA = '0'.repeat(head.length);
+    run(command, ['Unexpected checked-out revision']);
+    env.GITHUB_SHA = head;
+    run(command);
+    assert.equal(read('gate-output.txt'), 'sha=' + head + '\n');
+    rmSync(env.GITHUB_OUTPUT);
+  } finally {
+    for (const key of Object.keys(env)) if (!(key in original)) delete env[key];
+    Object.assign(env, original);
+  }
+}
+
 function checkHooks() {
   const oldPath = client + 'shared/probe.ts';
   const newPath = client + 'shared/renamed-probe.ts';
@@ -93,6 +139,10 @@ function checkHooks() {
   git('add', '--', oldPath);
   git('commit', '--quiet', '-m', 'Add a probe in the fixture');
   run('pnpm run hooks:install');
+  const initialHead = git('rev-parse', 'HEAD');
+  run('git commit --allow-empty -m invalid', ['type-empty']);
+  assert.equal(git('rev-parse', 'HEAD'), initialHead);
+  git('commit', '--quiet', '--allow-empty', '-m', 'test: verify commit hook');
   const fake = '-----BEGIN ' + 'PRIVATE KEY-----';
   write('private.txt', fake);
   git('add', 'private.txt');
@@ -120,7 +170,7 @@ function checkHooks() {
   run('git hook run pre-commit');
   assert.ok(!git('ls-files', '--', newPath).trim());
   assert.ok(!existsSync(join(sandbox, newPath)));
-  git('commit', '--quiet', '-m', 'Delete the probe in the fixture');
+  git('commit', '--quiet', '-m', 'test: delete the probe in the fixture');
   write('probe.txt', 'only a text file\n');
   git('add', '--', 'probe.txt');
   run('git hook run pre-commit');
@@ -133,7 +183,11 @@ function checkHooks() {
 }
 
 try {
-  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: repo, encoding: 'utf8' });
+  const tracked = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+    { cwd: repo, encoding: 'utf8' },
+  );
   for (const name of tracked.split('\0').filter(Boolean)) {
     const from = join(repo, name);
     if (!existsSync(from)) continue;
@@ -150,6 +204,7 @@ try {
   git('add', '--all');
   git('commit', '--quiet', '-m', 'Isolated baseline');
   run('pnpm install --offline --frozen-lockfile');
+  checkQualityGate();
 
   const pinnedPnpm = JSON.parse(read('package.json')).engines.pnpm;
   withConfig(
@@ -244,12 +299,26 @@ try {
   run('pnpm --filter ng run lint');
   run('pnpm --filter ng run test:ci');
   run('pnpm --filter ng run build:prod');
+  const e2e = project + 'e2e/src/game.spec.ts';
+  withChanges(
+    { [e2e]: "\ntest('browser failure probe', async () => { expect(1).toBe(2); });\n" },
+    () => {
+      run('pnpm --filter ng run e2e:dist --project=desktop --grep=probe', [
+        'browser failure probe',
+        'Expected: 2',
+      ]);
+    },
+  );
+  run('pnpm --filter ng run e2e:dist --project=desktop --grep=cycles');
   assert.equal(git('diff', '--name-only').trim(), '');
   checkPrivacy();
   checkHooks();
   console.log('All failure and recovery checks passed.');
 } finally {
-  if (dirname(realpathSync(sandbox)) !== resolve(realpathSync(tmpdir())))
-    throw new Error('Unexpected fixture directory');
+  assert.equal(
+    dirname(realpathSync(sandbox)),
+    resolve(realpathSync(tmpdir())),
+    'Unexpected fixture directory',
+  );
   rmSync(sandbox, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
 }

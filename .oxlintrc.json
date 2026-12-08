@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": { "no-debugger": "error" },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.angular/**",
+    "**/coverage/**",
+    "**/out-tsc/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "tmp/**"
+  ]
+}

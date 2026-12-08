@@ -4,6 +4,7 @@
   "singleQuote": true,
   "endOfLine": "lf",
   "ignorePatterns": [
+    ".agents/skills/bm-*/**",
     "**/node_modules/**",
     "**/dist/**",
     "**/.angular/**",

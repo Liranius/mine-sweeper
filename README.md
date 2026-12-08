@@ -76,15 +76,15 @@ pnpm --filter ng start
 
 **交付前运行 `pnpm run check`**。它依次校验工具版本、格式、Lint、类型、单元测试和生产构建，任一步失败都会停止。
 
-| 命令                                        | 用途                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `pnpm run format:check` / `pnpm run format` | 用 Oxfmt 检查 / 写入仓库代码、模板、样式、文档和配置的 100 列格式                   |
-| `pnpm run lint`                             | 用 ESLint、angular-eslint 检查 TS、Angular 模板及 JS 配置，再用 Stylelint 检查 SCSS |
-| `pnpm run typecheck`                        | 用 Angular 编译器检查应用和模板，再检查单元测试、共享目录和 E2E 的 TypeScript       |
-| `pnpm test` / `pnpm run test:ci`            | 用 Vitest 在 Chromium 中运行单元测试，本地交互模式监听变更，CI 使用无头模式单次运行 |
-| `pnpm run build:prod` / `pnpm run preview`  | 生成 `dist/mine-sweeper` 并在 `/minesweeper/` 预览已有产物                          |
-| `pnpm run e2e`                              | 构建生产版本，用 Playwright 检查标记、双键与触屏操作、胜负结算、重开和自定义棋盘    |
-| `pnpm run check:ci`                         | 运行完整检查，再用 `e2e:dist` 测试刚生成的生产文件                                  |
+| 命令                                        | 用途                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm run format:check` / `pnpm run format` | 用 Oxfmt 检查 / 写入仓库代码、模板、样式、文档和配置的 100 列格式                      |
+| `pnpm run lint`                             | Oxlint 检查全仓代码，ESLint 补充仓库脚本、测试和 Angular 专项规则，Stylelint 检查 SCSS |
+| `pnpm run typecheck`                        | 用 Angular 编译器检查应用和模板，再检查单元测试、共享目录和 E2E 的 TypeScript          |
+| `pnpm test` / `pnpm run test:ci`            | 用 Vitest 在 Chromium 中运行单元测试，本地交互模式监听变更，CI 使用无头模式单次运行    |
+| `pnpm run build:prod` / `pnpm run preview`  | 生成 `dist/mine-sweeper` 并在 `/minesweeper/` 预览已有产物                             |
+| `pnpm run e2e`                              | 构建生产版本，用 Playwright 检查标记、双键与触屏操作、胜负结算、重开和自定义棋盘       |
+| `pnpm run check:ci`                         | 运行完整检查，再用 `e2e:dist` 测试刚生成的生产文件                                     |
 
 Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被占用时测试失败，运行结束后关闭服务。浏览器交互失败的跟踪文件位于 `clients/ng/test-results`，可以用 `pnpm exec playwright show-trace <trace.zip>` 查看。
 
@@ -92,8 +92,14 @@ Playwright 在 `127.0.0.1:44173` 启动独立的生产预览服务。端口被�
 
 运行 `pnpm run hooks:install` 后，提交前会读取 Git 暂存区快照并检查提交者邮箱，提交说明由 `commit-msg` 检查。可用 `pnpm run check:privacy` 单独检查暂存区。请为此仓库使用 GitHub 隐私邮箱或占位邮箱。检查会拦截常见的私钥、令牌、明文部署参数、个人目录和本地配置文件，诊断只显示类别和位置。CI 在 PR 和主分支推送中逐个检查新提交，即使敏感内容在后续提交中被删除也能拦截。手动运行检查当前提交。规则并不能覆盖所有敏感信息，提交前仍需检查差异。
 
-在仓库根目录执行 `pnpm run hooks:install` 启用 Lefthook。提交时依次对匹配的暂存文件执行 Oxfmt、ESLint 或 Stylelint，并重新暂存修复。Frontend quality 在 PR 和推送到 `master` 时使用固定 Node 版本执行 `pnpm install --frozen-lockfile` 和 `pnpm run check:ci`，通过 `quality-gate` 报告检查结果。成功的 `master` 构建会归档已测试的站点文件，供独立的 Release 工作流按需发布。[质量门禁](.github/workflows/quality.yml) · [发布工作流](.github/workflows/release.yml)
+提交遵循 Conventional Commits，例如 `fix(game): 修正长按标记`。Lefthook 依次对匹配的暂存文件运行 Oxlint、ESLint、Stylelint 和 Oxfmt，重新暂存修复。消息通过隐私检查后由 commitlint 校验。PR 会逐条检查目标分支基点至 PR 头部新增的非合并提交，包括中间提交。
+
+通过 PR 合入 `master`。更新到最新目标分支并等待 GitHub Actions 的 `quality-gate` 成功，无需独立审批。管理员同样受门禁约束。Frontend quality 使用固定 Node 版本执行冻结安装、`pnpm run check:ci` 和故障回归，校验必需步骤和检出提交。成功的 `master` 构建会归档已测试的站点文件，供独立的 Release 工作流按需发布。[质量门禁](.github/workflows/quality.yml) · [发布工作流](.github/workflows/release.yml)
 
 安装依赖和 Chromium 后，可在根目录执行 `pnpm run verify:failures`。该命令在临时 Git 仓库中离线安装依赖，验证工具版本、锁文件、模板、类型、样式、测试、构建预算及暂存区的错误会触发预期结果。CI 会在正常检查通过后执行同一组验收。
 
-依赖安装策略、样式升级的回归范围和合并检查见[工程维护说明](docs/engineering-baseline.md)。
+本仓库采用全栈工程规范 v1.18。适用范围、依赖安装策略、合并规则和验收记录见[工程维护说明](docs/engineering-baseline.md)。
+
+## 项目知识
+
+在根目录安装依赖后，可用 `pnpm knowledge:find 提交` 检索现行笔记。需要本地 Basic Memory 时，先让 `uv` 在 PATH 中可用，再运行 `pnpm knowledge:setup` 和 `pnpm knowledge:doctor`。运行时与数据库留在本机，普通开发和 CI 无需安装它们。详见[知识管理与复核](docs/project-knowledge.md)和[第三方许可](THIRD_PARTY_NOTICES.md)。

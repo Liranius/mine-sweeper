@@ -3,10 +3,13 @@ glob_matcher: doublestar
 pre-commit:
   piped: true
   jobs:
-    - name: format
-      glob: '**/*.{ts,js,mjs,json,html,scss,md,yml,yaml}'
-      exclude: 'pnpm-lock.yaml'
-      run: pnpm exec oxfmt --write {staged_files}
+    - name: oxlint
+      glob: '**/*.{ts,js,mjs}'
+      run: pnpm exec oxlint --fix --deny-warnings "{staged_files}"
+      stage_fixed: true
+    - name: lint-repo
+      glob: ['*.mjs', 'scripts/**/*.mjs', 'tests/**/*.ts']
+      run: pnpm exec eslint --fix "{staged_files}"
       stage_fixed: true
     - name: lint-code
       root: clients/ng/
@@ -15,10 +18,20 @@ pre-commit:
         - 'clients/ng/projects/**/src/app/**/*.html'
         - 'clients/ng/scripts/*.js'
         - 'clients/ng/*.{js,mjs}'
-      run: pnpm exec eslint --fix {staged_files}
+      run: pnpm exec eslint --fix "{staged_files}"
       stage_fixed: true
     - name: lint-styles
       root: clients/ng/
       glob: 'clients/ng/projects/**/*.scss'
-      run: pnpm exec stylelint --fix {staged_files}
+      run: pnpm exec stylelint --fix "{staged_files}"
       stage_fixed: true
+    - name: format
+      glob: '**/*.{ts,js,mjs,json,html,scss,md,yml,yaml,toml}'
+      exclude: ['pnpm-lock.yaml', '.agents/skills/bm-*/**']
+      run: pnpm exec oxfmt --write "{staged_files}"
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit "{1}"
